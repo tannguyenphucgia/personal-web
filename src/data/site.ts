@@ -3,7 +3,7 @@ export const site = {
   brand: 'Tan Nguyen',
   author: 'Tan Nguyen',
   description:
-    "I like building things. Sometimes they're useful. Sometimes I just want to see if I can.",
+    "I like building things. Sometimes they're useful. Sometimes I just like messing around.",
   email: 'tan.nguyenphucgia@gmail.com',
   links: {
     // PLACEHOLDER: replace with the real GitHub profile URL.
