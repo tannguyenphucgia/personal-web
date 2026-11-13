@@ -1,6 +1,13 @@
 # Progress: Things I've Made
 
-Status: first full build passes (`npm run build`, 12 pages, sitemap). `npm run check` reports 0 errors and 0 warnings. Local git repo initialized on `main`. No remote yet.
+Status: build passes (`npm run build`, 13 pages, sitemap). `npm run check` reports 0 errors and 0 warnings. Dev server at http://localhost:4321/ (`npm run dev -- --host localhost`). Local git repo on `main`. No remote yet.
+
+## Latest changes (round 2)
+- Palette changed to navy `#0F1B3D`, white `#FFFFFF` and orange `#FF7A2F` (accent). Replaces the original cream palette, at your request.
+- Homepage hero moved onto a navy band with white text, orange italic accent word and an orange pill button, following the Tab-style layout you referenced.
+- Header brand now reads "Tan Nguyen". The site name "Things I've Made." remains for SEO and titles.
+- Work page: line break in the intro, a fourth placeholder project (Team Intake Tracker), and a three-up carousel with previous and next arrows. Shows one project on mobile and two on tablet.
+- Placeholder images regenerated in the new palette.
 
 ## Done
 - Project setup: Astro 7, Vue 3, MDX, sitemap, self-hosted Inter and Instrument Serif (latin subset, only the weights used), TypeScript strict.

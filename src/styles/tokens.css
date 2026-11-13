@@ -1,12 +1,15 @@
 :root {
   /* Colour */
-  --color-bg: #f7f5f0;
-  --color-surface: #e8e4dc;
-  --color-text: #222320;
-  --color-muted: #77786f;
-  --color-accent: #a2ab8c;
-  --color-line: rgb(34 35 32 / 0.14);
-  --color-line-strong: rgb(34 35 32 / 0.3);
+  --color-bg: #ffffff;
+  --color-surface: #f1f3f8;
+  --color-navy: #0f1b3d;
+  --color-text: #0f1b3d;
+  --color-muted: #5b6480;
+  --color-accent: #ff7a2f;
+  --color-on-navy: #ffffff;
+  --color-on-accent: #0f1b3d;
+  --color-line: rgb(15 27 61 / 0.14);
+  --color-line-strong: rgb(15 27 61 / 0.3);
 
   /* Type families */
   --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif;

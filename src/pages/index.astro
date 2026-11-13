@@ -22,17 +22,19 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 ---
 
 <BaseLayout title={site.name}>
-  <section class="hero container" aria-labelledby="hero-title">
+  <section class="hero-band" aria-labelledby="hero-title">
+    <div class="container hero">
     <div class="grid hero-grid">
       <div class="col hero-copy" style="--md: 6; --lg: 6">
-        <p class="label muted">A personal archive — est. 2026</p>
-        <h1 id="hero-title" class="display hero-title">I like building things.</h1>
+        <p class="label hero-label">A personal archive — est. 2026</p>
+        <h1 id="hero-title" class="display hero-title">I like <em>building</em> things.</h1>
         <p class="hero-sub">
           Sometimes they're useful. Sometimes I just want to see if I can.
         </p>
         <ul class="hero-tags" aria-label="Interests">
           {interests.map((item) => <li class="tag">{item}</li>)}
         </ul>
+        <a class="btn hero-cta" href="/work">See the work</a>
       </div>
 
       <figure class="col hero-figure" style="--md: 6; --lg: 5" data-reveal>
@@ -46,8 +48,9 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
             fetchpriority="high"
           />
         </div>
-        <figcaption class="meta">Placeholder: editorial workspace photo to come.</figcaption>
+        <figcaption class="meta hero-caption">Placeholder: editorial workspace photo to come.</figcaption>
       </figure>
+    </div>
     </div>
   </section>
 
@@ -181,9 +184,41 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 </BaseLayout>
 
 <style>
+  .hero-band {
+    background: var(--color-navy);
+    color: var(--color-on-navy);
+  }
+
   .hero {
     padding-top: clamp(3rem, 2rem + 4vw, 6rem);
-    padding-bottom: var(--section-space);
+    padding-bottom: clamp(4.5rem, 3rem + 5vw, 8rem);
+  }
+
+  .hero-label {
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--color-accent);
+  }
+
+  .hero-band .tag {
+    border-color: rgb(255 255 255 / 0.35);
+    color: var(--color-on-navy);
+  }
+
+  .hero-band .hero-sub {
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .hero-band .hero-caption {
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .hero-cta {
+    justify-self: start;
+    margin-top: 0.5rem;
   }
 
   .hero-grid {

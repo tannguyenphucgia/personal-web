@@ -1,5 +1,6 @@
 export const site = {
   name: "Things I've Made.",
+  brand: 'Tan Nguyen',
   author: 'Tan Nguyen',
   description:
     "I like building things. Sometimes they're useful. Sometimes I just want to see if I can.",
