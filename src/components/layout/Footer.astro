@@ -1,0 +1,83 @@
+---
+import { site } from '../../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container grid">
+    <div class="col footer-statement" style="--md: 6; --lg: 6">
+      <p class="heading-lg">{site.name}</p>
+      <p class="footer-closing">
+        I like building things. Sometimes they're useful. Sometimes I just want to see if I can.
+      </p>
+    </div>
+
+    <nav class="col footer-links" style="--md: 3; --lg: 3" aria-label="Footer">
+      <p class="label muted">Elsewhere</p>
+      <ul>
+        <li><a class="link" href={site.links.github} rel="me noopener">GitHub</a></li>
+        <li>
+          <a class="link" href={site.links.linkedin} rel="me noopener">LinkedIn</a>
+        </li>
+        <li><a class="link" href={`mailto:${site.email}`}>Email</a></li>
+      </ul>
+    </nav>
+
+    <nav class="col footer-links" style="--md: 3; --lg: 3" aria-label="Site">
+      <p class="label muted">Browse</p>
+      <ul>
+        {site.nav.map((item) => (
+          <li><a class="link" href={item.href}>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+
+  <div class="container footer-base">
+    <p class="meta">© {year} {site.author}. Built with Astro.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--section-space);
+    border-top: 1px solid var(--color-line);
+    padding-top: clamp(3rem, 2rem + 4vw, 5rem);
+    padding-bottom: 2rem;
+  }
+
+  .footer-statement {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+  }
+
+  .footer-closing {
+    max-width: 34ch;
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  .footer-links p {
+    margin-bottom: 1rem;
+  }
+
+  .footer-links ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .footer-base {
+    margin-top: clamp(3rem, 2rem + 4vw, 5rem);
+  }
+</style>

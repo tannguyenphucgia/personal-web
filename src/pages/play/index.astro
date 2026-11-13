@@ -1,0 +1,110 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PlayEntryCard from '../../components/play/PlayEntryCard.astro';
+
+const entries = (await getCollection('play'))
+  .filter((entry) => !entry.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const experiments = entries.filter((e) => e.data.section === 'digital-experiments');
+const beyond = entries.filter((e) => e.data.section === 'beyond-the-screen');
+
+const sections = [
+  {
+    id: 'digital-experiments',
+    label: 'Digital experiments',
+    intro: 'Small web applications, AI experiments, visualizations, games and technical prototypes.',
+    items: experiments,
+  },
+  {
+    id: 'beyond-the-screen',
+    label: 'Beyond the screen',
+    intro: 'Cars, motorcycles, watches, side ventures and personal stories.',
+    items: beyond,
+  },
+];
+---
+
+<BaseLayout title="Play" description="Small experiments, unfinished ideas and things I build simply because they seem interesting.">
+  <section class="archive-head container">
+    <p class="label muted">Play</p>
+    <h1 class="display archive-title">Not everything needs a business case.</h1>
+    <p class="lede archive-lede">
+      Small experiments, unfinished ideas and things I build simply because they seem interesting.
+    </p>
+  </section>
+
+  {
+    sections.map((section, sectionIndex) => (
+      <section class="section container play-section" id={section.id} aria-labelledby={`${section.id}-title`}>
+        <div class="section-head">
+          <p class="label muted">{String(sectionIndex + 1).padStart(2, '0')}</p>
+          <h2 id={`${section.id}-title`} class="heading-xl">{section.label}</h2>
+        </div>
+        <p class="section-intro muted">{section.intro}</p>
+
+        {section.items.length === 0 ? (
+          <p class="muted">Nothing here yet.</p>
+        ) : (
+          <ul class="play-grid">
+            {section.items.map((entry) => (
+              <li class="play-cell">
+                <PlayEntryCard entry={entry} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    ))
+  }
+</BaseLayout>
+
+<style>
+  .archive-head {
+    padding-top: clamp(3rem, 2rem + 4vw, 6rem);
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .archive-title {
+    font-size: clamp(3rem, 1.4rem + 6.5vw, 7.5rem);
+    max-width: 14ch;
+  }
+
+  .archive-lede {
+    max-width: 36ch;
+  }
+
+  .play-section {
+    scroll-margin-top: calc(var(--header-height) + 1rem);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .section-intro {
+    margin-top: 1rem;
+    max-width: 52ch;
+  }
+
+  .play-grid {
+    list-style: none;
+    padding: 0;
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+    display: grid;
+    gap: var(--gap);
+  }
+
+  @media (min-width: 48rem) {
+    .play-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+    }
+  }
+</style>

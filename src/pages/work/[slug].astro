@@ -1,0 +1,43 @@
+---
+import { getCollection, render } from 'astro:content';
+import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import { relatedWork } from '../../lib/related';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('work');
+  return projects.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry, all: projects },
+  }));
+}
+
+const { entry, all } = Astro.props;
+const { Content } = await render(entry);
+const { title, description, category, year, status, coverImage, technologies, tags, placeholder } =
+  entry.data;
+
+const related = relatedWork(entry, all).map((item) => ({
+  href: `/work/${item.id}`,
+  title: item.data.title,
+  meta: `${item.data.category} · ${item.data.year}`,
+  coverImage: item.data.coverImage,
+}));
+---
+
+<CaseStudyLayout
+  title={title}
+  description={description}
+  eyebrow="Work"
+  backHref="/work"
+  backLabel="All work"
+  category={category}
+  year={year}
+  status={status}
+  coverImage={coverImage}
+  technologies={technologies}
+  tags={tags}
+  placeholder={placeholder}
+  related={related}
+>
+  <Content />
+</CaseStudyLayout>

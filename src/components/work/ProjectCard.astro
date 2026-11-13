@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import StatusBadge from '../ui/StatusBadge.astro';
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+  index: number;
+  headingLevel?: 2 | 3;
+}
+
+const { entry, index, headingLevel = 3 } = Astro.props;
+const { title, description, category, year, status, coverImage } = entry.data;
+const Heading = `h${headingLevel}` as const;
+const number = `(${String(index + 1).padStart(3, '0')})`;
+---
+
+<article class="project-card zoom" data-reveal>
+  <a class="card-link" href={`/work/${entry.id}`}>
+    <div class="media">
+      <Image
+        src={coverImage.src}
+        alt={coverImage.alt}
+        widths={[480, 800, 1200]}
+        sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <div class="card-meta meta">
+      <span class="card-index">{number}</span>
+      <span>{category}</span>
+      <span>{year}</span>
+      <StatusBadge status={status} />
+    </div>
+    <Heading class="card-title">{title}</Heading>
+    <p class="card-description">{description}</p>
+    <span class="card-cta link-arrow">View project</span>
+  </a>
+</article>
+
+<style>
+  .card-link {
+    display: grid;
+    gap: 0.9rem;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+  }
+
+  .card-index {
+    color: var(--color-text);
+  }
+
+  .card-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    transition: opacity var(--duration-base) var(--ease-out);
+  }
+
+  .card-description {
+    max-width: 36ch;
+    color: var(--color-muted);
+  }
+
+  .card-cta {
+    justify-self: start;
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .card-link:hover .card-title {
+    opacity: 0.7;
+  }
+
+  .card-link:focus-visible {
+    outline: 1.5px solid var(--color-text);
+    outline-offset: 6px;
+  }
+
+  .card-link .media {
+    aspect-ratio: 4 / 3;
+  }
+</style>

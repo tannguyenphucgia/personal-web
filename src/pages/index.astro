@@ -1,0 +1,361 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectCard from '../components/work/ProjectCard.astro';
+import StatusBadge from '../components/ui/StatusBadge.astro';
+import { sortWork } from '../lib/related';
+import { site } from '../data/site';
+import heroImage from '../assets/placeholders/hero-workspace.jpg';
+import beyondCars from '../assets/placeholders/beyond-cars.jpg';
+import beyondMotorcycles from '../assets/placeholders/beyond-motorcycles.jpg';
+import beyondWatches from '../assets/placeholders/beyond-watches.jpg';
+
+const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
+
+const latestPlay = (await getCollection('play'))
+  .filter((e) => !e.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+
+const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Cars', 'Motorcycles', 'Watches', 'Side projects'];
+---
+
+<BaseLayout title={site.name}>
+  <section class="hero container" aria-labelledby="hero-title">
+    <div class="grid hero-grid">
+      <div class="col hero-copy" style="--md: 6; --lg: 6">
+        <p class="label muted">A personal archive — est. 2026</p>
+        <h1 id="hero-title" class="display hero-title">I like building things.</h1>
+        <p class="hero-sub">
+          Sometimes they're useful. Sometimes I just want to see if I can.
+        </p>
+        <ul class="hero-tags" aria-label="Interests">
+          {interests.map((item) => <li class="tag">{item}</li>)}
+        </ul>
+      </div>
+
+      <figure class="col hero-figure" style="--md: 6; --lg: 5" data-reveal>
+        <div class="media hero-media">
+          <Image
+            src={heroImage}
+            alt="A quiet editorial workspace with a desk, notebooks and natural light. Placeholder image."
+            widths={[600, 900, 1200]}
+            sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 50vw, 100vw"
+            loading="eager"
+            fetchpriority="high"
+          />
+        </div>
+        <figcaption class="meta">Placeholder: editorial workspace photo to come.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section container" aria-labelledby="work-title" data-reveal>
+    <div class="section-head">
+      <h2 id="work-title" class="label">Selected work</h2>
+      <a class="link-arrow" href="/work">All work</a>
+    </div>
+    <ul class="work-grid">
+      {
+        featuredWork.map((entry, index) => (
+          <li>
+            <ProjectCard entry={entry} index={index} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="band" aria-labelledby="playground-title" data-reveal>
+    <div class="container playground">
+      <div class="grid">
+        <div class="col" style="--md: 6; --lg: 7">
+          <p class="label muted">The playground</p>
+          <h2 id="playground-title" class="heading-xl playground-title">
+            Not everything needs a business case.
+          </h2>
+        </div>
+        <div class="col" style="--md: 6; --lg: 5">
+          <p class="lede">
+            Small experiments, unfinished ideas and things I build simply because they seem
+            interesting.
+          </p>
+          <a class="link-arrow playground-cta" href="/play">Go to Play</a>
+        </div>
+      </div>
+
+      <ul class="play-list">
+        {
+          latestPlay.map((entry) => (
+            <li>
+              <a class="play-list-link" href={`/play/${entry.id}`}>
+                <span class="meta">{entry.data.kind === 'article' ? 'Article' : 'Short entry'}</span>
+                <span class="play-list-title">{entry.data.title}</span>
+                {entry.data.status && <StatusBadge status={entry.data.status} />}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section container" aria-labelledby="beyond-title" data-reveal>
+    <div class="section-head">
+      <h2 id="beyond-title" class="label">Beyond the screen</h2>
+      <a class="link-arrow" href="/play#beyond-the-screen">All of it</a>
+    </div>
+
+    <div class="grid beyond-grid">
+      <p class="heading-xl col beyond-headline" style="--md: 12">Life outside the browser.</p>
+
+      <figure class="col beyond-main zoom" style="--md: 7; --lg: 7">
+        <div class="media">
+          <Image
+            src={beyondCars}
+            alt="A vintage car parked on a quiet road. Placeholder image."
+            widths={[600, 900, 1200]}
+            sizes="(min-width: 64rem) 58vw, (min-width: 48rem) 58vw, 100vw"
+            loading="lazy"
+          />
+        </div>
+        <figcaption class="meta">Vintage cars</figcaption>
+      </figure>
+
+      <div class="col beyond-side" style="--md: 5; --lg: 5">
+        <figure class="zoom">
+          <div class="media">
+            <Image
+              src={beyondMotorcycles}
+              alt="A motorcycle in a workshop setting. Placeholder image."
+              widths={[480, 800]}
+              sizes="(min-width: 48rem) 40vw, 100vw"
+              loading="lazy"
+            />
+          </div>
+          <figcaption class="meta">Motorcycles</figcaption>
+        </figure>
+        <figure class="zoom">
+          <div class="media">
+            <Image
+              src={beyondWatches}
+              alt="A close-up of a mechanical watch face. Placeholder image."
+              widths={[480, 800]}
+              sizes="(min-width: 48rem) 40vw, 100vw"
+              loading="lazy"
+            />
+          </div>
+          <figcaption class="meta">Watches</figcaption>
+        </figure>
+      </div>
+
+      <div class="col beyond-list" style="--md: 12">
+        <p>
+          Vintage cars, motorcycles, watches, side businesses, and the travel and personal experiences
+          that have nothing to do with a screen.
+        </p>
+        <span class="placeholder-note">Placeholder imagery. Real photos to come.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container journey" aria-labelledby="journey-title" data-reveal>
+    <div class="grid">
+      <div class="col" style="--md: 4; --lg: 3">
+        <p class="label muted">My journey</p>
+      </div>
+      <div class="col journey-copy" style="--md: 8; --lg: 7">
+        <h2 id="journey-title" class="heading-xl">How I got here, in brief.</h2>
+        <p class="lede">
+          A short version of how I moved from spreadsheets and operations work into building
+          software, and the side projects that kept me curious along the way.
+        </p>
+        <span class="placeholder-note">Placeholder copy. To be replaced with the real story.</span>
+        <p>
+          <a class="link-arrow" href="/about">Read more on the About page</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-top: clamp(3rem, 2rem + 4vw, 6rem);
+    padding-bottom: var(--section-space);
+  }
+
+  .hero-grid {
+    align-items: end;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 1.5rem;
+    align-content: end;
+  }
+
+  .hero-title {
+    font-size: clamp(3.25rem, 1.4rem + 7.5vw, 8.5rem);
+    max-width: 9ch;
+  }
+
+  .hero-sub {
+    font-size: var(--text-lg);
+    line-height: 1.4;
+    max-width: 30ch;
+  }
+
+  .hero-tags {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .hero-figure {
+    margin: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .hero-media {
+    aspect-ratio: 4 / 5;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: clamp(1.75rem, 1rem + 2vw, 2.5rem);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .section-head .link-arrow {
+    font-size: var(--text-sm);
+  }
+
+  .work-grid {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: clamp(2.5rem, 1.5rem + 3vw, 4rem) var(--gap);
+  }
+
+  @media (min-width: 48rem) {
+    .work-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .work-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .band {
+    background: var(--color-surface);
+    padding-block: var(--section-space);
+  }
+
+  .playground {
+    display: grid;
+    gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+  }
+
+  .playground-title {
+    margin-top: 1rem;
+  }
+
+  .playground-cta {
+    margin-top: 1.5rem;
+  }
+
+  .play-list {
+    list-style: none;
+    padding: 0;
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .play-list li {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .play-list-link {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding-block: 1.1rem;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .play-list-link:hover .play-list-title {
+    opacity: 0.7;
+  }
+
+  .play-list-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    line-height: 1.2;
+  }
+
+  .beyond-grid {
+    align-items: start;
+  }
+
+  .beyond-headline {
+    margin-bottom: clamp(1rem, 0.5rem + 2vw, 2rem);
+  }
+
+  .beyond-main,
+  .beyond-side figure {
+    margin: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .beyond-main .media {
+    aspect-ratio: 4 / 3;
+  }
+
+  .beyond-side {
+    display: grid;
+    gap: var(--gap);
+  }
+
+  .beyond-side .media {
+    aspect-ratio: 4 / 5;
+  }
+
+  .beyond-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-line);
+    margin-top: 0.5rem;
+  }
+
+  .beyond-list p {
+    max-width: 60ch;
+  }
+
+  .journey-copy {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+
+  .journey-copy h2 {
+    max-width: 18ch;
+  }
+</style>

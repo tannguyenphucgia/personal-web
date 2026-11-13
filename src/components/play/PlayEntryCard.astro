@@ -1,0 +1,96 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import StatusBadge from '../ui/StatusBadge.astro';
+
+interface Props {
+  entry: CollectionEntry<'play'>;
+}
+
+const { entry } = Astro.props;
+const { title, description, kind, date, status, coverImage } = entry.data;
+const dateLabel = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+const href = `/play/${entry.id}`;
+---
+
+{
+  kind === 'article' ? (
+    <article class="play-article zoom" data-reveal>
+      <a class="play-article-link" href={href}>
+        <div class="media">
+          <Image
+            src={coverImage.src}
+            alt={coverImage.alt}
+            widths={[480, 800, 1200]}
+            sizes="(min-width: 48rem) 50vw, 100vw"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="meta play-meta">
+          <span>Article</span>
+          <span>{dateLabel}</span>
+          {status && <StatusBadge status={status} />}
+        </div>
+        <h3 class="play-title">{title}</h3>
+        <p class="muted">{description}</p>
+      </a>
+    </article>
+  ) : (
+    <article class="play-entry" data-reveal>
+      <a class="play-entry-link" href={href}>
+        <div class="meta play-meta">
+          <span>Short entry</span>
+          <span>{dateLabel}</span>
+          {status && <StatusBadge status={status} />}
+        </div>
+        <h3 class="play-title">{title}</h3>
+        <p class="muted">{description}</p>
+        <span class="link-arrow play-cta">Read the note</span>
+      </a>
+    </article>
+  )
+}
+
+<style>
+  .play-article-link,
+  .play-entry-link {
+    display: grid;
+    gap: 0.9rem;
+    text-decoration: none;
+  }
+
+  .play-article-link .media {
+    aspect-ratio: 4 / 3;
+  }
+
+  .play-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+  }
+
+  .play-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .play-entry {
+    border-top: 1px solid var(--color-line);
+    padding-block: 1.75rem;
+  }
+
+  .play-cta {
+    justify-self: start;
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .play-entry-link:hover .play-title,
+  .play-article-link:hover .play-title {
+    opacity: 0.7;
+  }
+</style>

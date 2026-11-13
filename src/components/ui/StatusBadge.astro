@@ -1,0 +1,47 @@
+---
+interface Props {
+  status: 'Live' | 'Completed' | 'Tinkering' | 'Finished';
+}
+
+const { status } = Astro.props;
+---
+
+<span class={`status status-${status.toLowerCase()}`}>
+  <span class="status-dot" aria-hidden="true"></span>
+  {status}
+</span>
+
+<style>
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-text);
+  }
+
+  .status-live .status-dot {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .status-completed .status-dot,
+  .status-finished .status-dot {
+    background: var(--color-text);
+  }
+
+  .status-tinkering .status-dot {
+    background: transparent;
+    border-style: dashed;
+  }
+</style>

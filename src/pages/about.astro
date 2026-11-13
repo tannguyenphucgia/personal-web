@@ -1,0 +1,159 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { timeline } from '../data/timeline';
+import { site } from '../data/site';
+
+const enjoy = [
+  'Turning a messy spreadsheet into a tool that other people can actually use.',
+  'Reports that run themselves, so the same question gets the same answer every time.',
+  'Small experiments with AI, mostly to see what it understands and what it only sounds like it does.',
+  'Odd little prototypes I build because I wanted to see if I could.',
+];
+---
+
+<BaseLayout title="About" description="A bit about me, what I enjoy building, and what I do when I'm not at a screen.">
+  <section class="about-intro container">
+    <p class="label muted">About</p>
+    <h1 class="display about-title">Hi, I'm Tan.</h1>
+    <div class="grid">
+      <p class="lede col" style="--md: 8; --lg: 7">
+        I build things, mostly software and reporting systems at work, and whatever small projects
+        catch my interest on the side. I like the stage where something is half-useful and still
+        fun to poke at.
+      </p>
+    </div>
+    <span class="placeholder-note">Placeholder copy. Rewrite in your own voice.</span>
+  </section>
+
+  <section class="section container" aria-labelledby="enjoy-title" data-reveal>
+    <div class="grid">
+      <div class="col" style="--md: 4; --lg: 3">
+        <h2 id="enjoy-title" class="label muted">What I enjoy building</h2>
+      </div>
+      <ul class="col enjoy-list" style="--md: 8; --lg: 9">
+        {enjoy.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section container" aria-labelledby="outside-title" data-reveal>
+    <div class="grid">
+      <div class="col" style="--md: 4; --lg: 3">
+        <h2 id="outside-title" class="label muted">Outside work</h2>
+      </div>
+      <div class="col outside-copy" style="--md: 8; --lg: 7">
+        <p class="lede">
+          Vintage cars, motorcycles and watches. The kind of hobbies where the fun is in
+          understanding how a thing works, and in fixing it when it stops.
+        </p>
+        <p>
+          Side ventures, travel and the personal stories that do not fit neatly anywhere else live on
+          the <a class="link" href="/play#beyond-the-screen">Play</a> page.
+        </p>
+        <span class="placeholder-note">Placeholder copy. Replace with real interests.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container timeline-section" aria-labelledby="timeline-title" data-reveal>
+    <div class="grid">
+      <div class="col" style="--md: 4; --lg: 3">
+        <h2 id="timeline-title" class="label muted">Timeline</h2>
+      </div>
+      <ol class="col timeline" style="--md: 8; --lg: 9">
+        {
+          timeline.map((item) => (
+            <li class="timeline-item">
+              <p class="meta timeline-period">{item.period}</p>
+              <div>
+                <h3 class="heading-lg">{item.title}</h3>
+                <p class="muted">{item.body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section container contact" aria-labelledby="contact-title" data-reveal>
+    <div class="grid">
+      <div class="col" style="--md: 4; --lg: 3">
+        <h2 id="contact-title" class="label muted">Contact</h2>
+      </div>
+      <ul class="col contact-list" style="--md: 8; --lg: 9">
+        <li><a class="link heading-lg" href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li><a class="link heading-lg" href={site.links.linkedin} rel="me noopener">LinkedIn</a></li>
+        <li><a class="link heading-lg" href={site.links.github} rel="me noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .about-intro {
+    padding-top: clamp(3rem, 2rem + 4vw, 6rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .about-title {
+    font-size: clamp(3.25rem, 1.4rem + 7vw, 8rem);
+  }
+
+  .enjoy-list,
+  .timeline,
+  .contact-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0;
+  }
+
+  .enjoy-list li {
+    font-size: var(--text-lg);
+    line-height: 1.45;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .enjoy-list li:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .outside-copy {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+  }
+
+  .timeline-item {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .timeline-item:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 48rem) {
+    .timeline-item {
+      grid-template-columns: 10rem 1fr;
+    }
+  }
+
+  .contact-list li {
+    border-top: 1px solid var(--color-line);
+    padding-block: 0.5rem;
+  }
+
+  .contact-list a {
+    display: inline-block;
+    padding-block: 0.6rem;
+    min-height: 44px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+</style>

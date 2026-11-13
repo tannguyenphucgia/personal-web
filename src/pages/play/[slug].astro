@@ -1,0 +1,63 @@
+---
+import { getCollection, render } from 'astro:content';
+import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import PlaceholderExperiment from '../../components/islands/PlaceholderExperiment.vue';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('play')).filter((entry) => !entry.data.draft);
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry, all: entries },
+  }));
+}
+
+const { entry, all } = Astro.props;
+const { Content } = await render(entry);
+const { title, description, section, kind, date, status, coverImage, tags, placeholder, embed } =
+  entry.data;
+
+const sectionLabel = section === 'digital-experiments' ? 'Digital experiments' : 'Beyond the screen';
+const sectionHref = `/play#${section}`;
+
+const related = all
+  .filter((item) => item.id !== entry.id && item.data.section === section)
+  .slice(0, 3)
+  .map((item) => ({
+    href: `/play/${item.id}`,
+    title: item.data.title,
+    meta: item.data.kind === 'article' ? 'Article' : 'Short entry',
+    coverImage: item.data.coverImage,
+  }));
+
+---
+
+<CaseStudyLayout
+  title={title}
+  description={description}
+  eyebrow={`Play · ${kind === 'article' ? 'Article' : 'Short entry'}`}
+  backHref={sectionHref}
+  backLabel={sectionLabel}
+  category={sectionLabel}
+  year={date.getFullYear()}
+  status={status}
+  coverImage={coverImage}
+  tags={tags}
+  placeholder={placeholder}
+  related={related}
+>
+  <Content />
+
+  {
+    embed === 'placeholder-experiment' && (
+      <div class="embed-slot">
+        <PlaceholderExperiment client:visible />
+      </div>
+    )
+  }
+</CaseStudyLayout>
+
+<style>
+  .embed-slot {
+    margin-top: 3rem;
+  }
+</style>

@@ -1,0 +1,255 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import StatusBadge from '../components/ui/StatusBadge.astro';
+
+interface Related {
+  href: string;
+  title: string;
+  meta: string;
+  coverImage: { src: ImageMetadata; alt: string };
+}
+
+interface Props {
+  title: string;
+  description: string;
+  eyebrow: string;
+  backHref: string;
+  backLabel: string;
+  category: string;
+  year: number;
+  status?: 'Live' | 'Completed' | 'Tinkering' | 'Finished';
+  coverImage: { src: ImageMetadata; alt: string };
+  technologies?: string[];
+  tags?: string[];
+  placeholder?: boolean;
+  related?: Related[];
+}
+
+const {
+  title,
+  description,
+  eyebrow,
+  backHref,
+  backLabel,
+  category,
+  year,
+  status,
+  coverImage,
+  technologies = [],
+  tags = [],
+  placeholder = false,
+  related = [],
+} = Astro.props;
+---
+
+<BaseLayout title={title} description={description} ogImage={coverImage.src} ogType="article">
+  <article class="case">
+    <header class="case-hero container">
+      <a class="link-arrow back-link label" href={backHref}>{backLabel}</a>
+
+      <p class="label muted case-eyebrow">{eyebrow}</p>
+      <h1 class="display case-title">{title}</h1>
+
+      <div class="grid case-intro">
+        <p class="lede col" style="--md: 6; --lg: 5">{description}</p>
+
+        <dl class="case-facts col" style="--md: 5; --lg: 4">
+          <div>
+            <dt class="label muted">Category</dt>
+            <dd>{category}</dd>
+          </div>
+          <div>
+            <dt class="label muted">Year</dt>
+            <dd>{year}</dd>
+          </div>
+          {
+            status && (
+              <div>
+                <dt class="label muted">Status</dt>
+                <dd><StatusBadge status={status} /></dd>
+              </div>
+            )
+          }
+          {
+            technologies.length > 0 && (
+              <div class="case-fact-wide">
+                <dt class="label muted">Technologies</dt>
+                <dd>{technologies.join(' · ')}</dd>
+              </div>
+            )
+          }
+        </dl>
+      </div>
+
+      {
+        tags.length > 0 && (
+          <ul class="case-tags" aria-label="Tags">
+            {tags.map((tag) => (
+              <li class="tag">{tag}</li>
+            ))}
+          </ul>
+        )
+      }
+    </header>
+
+    <figure class="case-cover container" data-reveal>
+      <div class="media">
+        <Image
+          src={coverImage.src}
+          alt={coverImage.alt}
+          widths={[800, 1200, 1600]}
+          sizes="(min-width: 64rem) 1392px, 100vw"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+    </figure>
+
+    <div class="container case-body">
+      {placeholder && <p class="placeholder-note">Placeholder content. Not a real project record yet.</p>}
+      <div class="prose case-prose">
+        <slot />
+      </div>
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="section container related" aria-labelledby="related-title">
+          <h2 id="related-title" class="label muted">Related</h2>
+          <ul class="related-grid">
+            {related.map((item) => (
+              <li class="zoom" data-reveal>
+                <a class="related-link" href={item.href}>
+                  <div class="media">
+                    <Image
+                      src={item.coverImage.src}
+                      alt={item.coverImage.alt}
+                      widths={[480, 800]}
+                      sizes="(min-width: 48rem) 33vw, 100vw"
+                      loading="lazy"
+                    />
+                  </div>
+                  <p class="meta">{item.meta}</p>
+                  <h3 class="heading-lg">{item.title}</h3>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .case {
+    padding-top: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+  }
+
+  .case-hero {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .back-link {
+    justify-self: start;
+    text-decoration: none;
+    font-size: var(--text-xs);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .case-title {
+    font-size: clamp(3rem, 1.6rem + 6vw, 7rem);
+    max-width: 14ch;
+  }
+
+  .case-intro {
+    margin-top: 1.5rem;
+    align-items: start;
+  }
+
+  .case-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1rem;
+  }
+
+  .case-facts dd {
+    margin-top: 0.35rem;
+  }
+
+  .case-fact-wide {
+    grid-column: 1 / -1;
+  }
+
+  .case-tags {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .case-cover {
+    margin-top: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+  }
+
+  .case-cover .media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .case-body {
+    display: grid;
+    gap: 1.5rem;
+    padding-top: 1rem;
+  }
+
+  .case-prose {
+    padding-bottom: var(--section-space);
+  }
+
+  @media (min-width: 64rem) {
+    .case-body {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gap);
+    }
+
+    .case-body > * {
+      grid-column: 3 / span 8;
+    }
+  }
+
+  .related {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .related-grid {
+    list-style: none;
+    padding: 0;
+    margin-top: 2rem;
+    display: grid;
+    gap: var(--gap);
+  }
+
+  .related-link {
+    display: grid;
+    gap: 0.75rem;
+    text-decoration: none;
+  }
+
+  .related-link .media {
+    aspect-ratio: 4 / 3;
+  }
+
+  @media (min-width: 48rem) {
+    .related-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

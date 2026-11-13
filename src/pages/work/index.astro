@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/work/ProjectCard.astro';
+import { sortWork } from '../../lib/related';
+
+const projects = sortWork(await getCollection('work'));
+---
+
+<BaseLayout title="Work" description="Things I've built at work and on the side: digital systems, reporting and experiments.">
+  <section class="archive-head container">
+    <p class="label muted">Work</p>
+    <h1 class="display archive-title">Things I've built.</h1>
+    <div class="grid archive-intro">
+      <p class="lede col" style="--md: 7; --lg: 6">
+        Systems, reports and experiments. Some are tidy, some are messy, and all of them taught me
+        something.
+      </p>
+    </div>
+  </section>
+
+  <section class="section container" aria-label="Project archive">
+    <ul class="archive-grid">
+      {
+        projects.map((entry, index) => (
+          <li>
+            <ProjectCard entry={entry} index={index} headingLevel={2} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="container closing" aria-labelledby="play-link-title" data-reveal>
+    <h2 id="play-link-title" class="label muted">Not everything is on this list</h2>
+    <p class="heading-lg">
+      Small experiments and things outside the screen are over on
+      <a class="link" href="/play">Play</a>.
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .archive-head {
+    padding-top: clamp(3rem, 2rem + 4vw, 6rem);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .archive-title {
+    font-size: clamp(3.25rem, 1.4rem + 7vw, 8rem);
+  }
+
+  .archive-intro {
+    margin-top: 1rem;
+  }
+
+  .archive-grid {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: clamp(2.5rem, 1.5rem + 3vw, 4rem) var(--gap);
+  }
+
+  @media (min-width: 48rem) {
+    .archive-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .archive-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .closing {
+    border-top: 1px solid var(--color-line);
+    padding-block: var(--section-space) 0;
+    display: grid;
+    gap: 1rem;
+  }
+</style>

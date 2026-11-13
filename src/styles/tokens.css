@@ -1,0 +1,38 @@
+:root {
+  /* Colour */
+  --color-bg: #f7f5f0;
+  --color-surface: #e8e4dc;
+  --color-text: #222320;
+  --color-muted: #77786f;
+  --color-accent: #a2ab8c;
+  --color-line: rgb(34 35 32 / 0.14);
+  --color-line-strong: rgb(34 35 32 / 0.3);
+
+  /* Type families */
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Type scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem);
+  --text-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-2xl: clamp(2.5rem, 1.8rem + 3vw, 4.25rem);
+  --text-display: clamp(3.25rem, 1.6rem + 7vw, 8.5rem);
+
+  /* Layout */
+  --max-width: 90rem; /* 1440px */
+  --gutter: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+  --gap: clamp(1rem, 0.7rem + 1.2vw, 1.5rem);
+  --section-space: clamp(4.5rem, 3rem + 6vw, 9rem);
+  --header-height: 4rem;
+
+  /* Shape & motion */
+  --radius-sm: 2px;
+  --radius: 4px;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-base: 500ms;
+  --duration-slow: 900ms;
+}

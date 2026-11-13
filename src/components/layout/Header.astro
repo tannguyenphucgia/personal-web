@@ -1,0 +1,185 @@
+---
+import { site } from '../../data/site';
+
+const { pathname } = Astro.url;
+const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">{site.name}</a>
+
+    <nav class="nav-desktop" aria-label="Primary">
+      <ul>
+        {
+          site.nav.map((item) => (
+            <li>
+              <a
+                class="link"
+                href={item.href}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <a class="header-contact link" href={`mailto:${site.email}`}>Contact</a>
+
+    <details class="nav-mobile">
+      <summary>Menu</summary>
+      <nav aria-label="Mobile">
+        <ul>
+          {
+            site.nav.map((item) => (
+              <li>
+                <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={`mailto:${site.email}`}>Contact</a>
+          </li>
+        </ul>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--color-bg);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--duration-base) var(--ease-out);
+  }
+
+  .site-header.is-scrolled {
+    border-bottom-color: var(--color-line);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    height: var(--header-height);
+  }
+
+  .brand {
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .nav-desktop {
+    display: none;
+  }
+
+  .nav-desktop ul {
+    display: flex;
+    gap: 2.25rem;
+  }
+
+  .nav-desktop a {
+    font-size: var(--text-sm);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .nav-desktop a[aria-current='page'] {
+    background-size: 100% 1px;
+  }
+
+  .header-contact {
+    display: none;
+    font-size: var(--text-sm);
+    text-decoration: none;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .nav-mobile {
+    position: relative;
+  }
+
+  .nav-mobile summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: var(--text-sm);
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .nav-mobile summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .nav-mobile nav {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 12rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+    padding: 0.5rem;
+  }
+
+  .nav-mobile a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.75rem;
+    text-decoration: none;
+    font-size: var(--text-md);
+    border-radius: var(--radius-sm);
+  }
+
+  .nav-mobile a:hover {
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 48rem) {
+    .header-inner {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+    }
+
+    .nav-desktop {
+      display: block;
+      justify-self: center;
+    }
+
+    .header-contact {
+      display: inline-flex;
+      justify-self: end;
+    }
+
+    .nav-mobile {
+      display: none;
+    }
+  }
+</style>
