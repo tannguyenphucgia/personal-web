@@ -3,7 +3,7 @@
 Status: build passes (`npm run build`, 13 pages, sitemap). `npm run check` reports 0 errors and 0 warnings. Dev server at http://localhost:4321/ (`npm run dev -- --host localhost`). Local git repo on `main`. No remote yet.
 
 ## Latest changes (round 2)
-- Palette changed to navy `#0F1B3D`, white `#FFFFFF` and orange `#FF7A2F` (accent). Replaces the original cream palette, at your request.
+- Palette: navy `#0F1B3D` is the site background, white `#FFFFFF` is the text, orange `#FF7A2F` is the accent. Replaces the original cream palette, at your request.
 - Homepage hero moved onto a navy band with white text, orange italic accent word and an orange pill button, following the Tab-style layout you referenced.
 - Header brand now reads "Tan Nguyen". The site name "Things I've Made." remains for SEO and titles.
 - Work page: line break in the intro, a fourth placeholder project (Team Intake Tracker), and a three-up carousel with previous and next arrows. Shows one project on mobile and two on tablet.
