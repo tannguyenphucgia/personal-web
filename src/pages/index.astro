@@ -7,9 +7,11 @@ import StatusBadge from '../components/ui/StatusBadge.astro';
 import { sortWork } from '../lib/related';
 import { site } from '../data/site';
 import heroImage from '../assets/placeholders/hero-workspace.jpg';
-import carVertical1 from '../assets/placeholders/car-vertical-1.jpg';
-import carVertical2 from '../assets/placeholders/car-vertical-2.jpg';
-import carVertical3 from '../assets/placeholders/car-vertical-3.jpg';
+import beyondCars from '../assets/placeholders/beyond-cars.jpg';
+import beyondCars2 from '../assets/placeholders/beyond-cars-2.jpg';
+import beyondCars3 from '../assets/placeholders/beyond-cars-3.jpg';
+import beyondMotorcycles from '../assets/placeholders/beyond-motorcycles.jpg';
+import beyondWatches from '../assets/placeholders/beyond-watches.jpg';
 
 const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
 
@@ -113,26 +115,56 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     <div class="grid beyond-grid">
       <p class="heading-xl col beyond-headline" style="--md: 12">Life outside the browser.</p>
 
-      {
-        [
-          { src: carVertical1, alt: 'A vintage car parked on a quiet road. Placeholder image.', caption: '01 · Vintage cars' },
-          { src: carVertical2, alt: 'A vintage car photographed up close. Placeholder image.', caption: '02 · Vintage cars' },
-          { src: carVertical3, alt: 'A vintage car at dusk. Placeholder image.', caption: '03 · Vintage cars' },
-        ].map((tile) => (
-          <figure class="col beyond-tile zoom" style="--md: 4; --lg: 4">
-            <div class="media">
-              <Image
-                src={tile.src}
-                alt={tile.alt}
-                widths={[480, 800, 1200]}
-                sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
-                loading="lazy"
-              />
-            </div>
-            <figcaption class="meta">{tile.caption}</figcaption>
-          </figure>
-        ))
-      }
+      <div class="col beyond-group" style="--md: 6; --lg: 6">
+        <h3 class="beyond-title">Old sedans</h3>
+        <div class="beyond-stack">
+          {
+            [beyondCars, beyondCars2, beyondCars3].map((src, index) => (
+              <figure class="beyond-tile zoom">
+                <div class="media">
+                  <Image
+                    src={src}
+                    alt={`Old sedan photo ${index + 1}. Placeholder image.`}
+                    widths={[480, 800, 1200]}
+                    sizes="(min-width: 48rem) 45vw, 100vw"
+                    loading="lazy"
+                  />
+                </div>
+              </figure>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="col beyond-group" style="--md: 6; --lg: 6">
+        {
+          [
+            {
+              src: beyondMotorcycles,
+              alt: 'A motorbike project in progress. Placeholder image.',
+              title: '1999 bike project',
+            },
+            {
+              src: beyondWatches,
+              alt: 'A close-up of a mechanical watch face. Placeholder image.',
+              title: 'My excuse to spend money on watches',
+            },
+          ].map((item) => (
+            <figure class="beyond-tile beyond-tile-wide zoom">
+              <div class="media">
+                <Image
+                  src={item.src}
+                  alt={item.alt}
+                  widths={[480, 800, 1200]}
+                  sizes="(min-width: 48rem) 45vw, 100vw"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption class="beyond-title">{item.title}</figcaption>
+            </figure>
+          ))
+        }
+      </div>
     </div>
   </section>
 
@@ -351,15 +383,37 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     margin-bottom: clamp(1rem, 0.5rem + 2vw, 2rem);
   }
 
-  .beyond-tile {
-    margin: 0;
+  .beyond-group {
     display: grid;
-    gap: 0.6rem;
+    gap: 1.5rem;
     align-content: start;
   }
 
-  .beyond-tile .media {
-    aspect-ratio: 2 / 3;
+  .beyond-stack {
+    display: grid;
+    gap: var(--gap);
+  }
+
+  .beyond-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: 400;
+    line-height: 1.05;
+  }
+
+  .beyond-tile {
+    margin: 0;
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+
+  .beyond-stack .media {
+    aspect-ratio: 16 / 10;
+  }
+
+  .beyond-tile-wide .media {
+    aspect-ratio: 4 / 3;
   }
 
   .journey-lede {
