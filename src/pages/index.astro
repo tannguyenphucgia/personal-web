@@ -73,13 +73,13 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   <section class="band" aria-labelledby="playground-title" data-reveal>
     <div class="container playground">
       <div class="grid">
-        <div class="col" style="--md: 6; --lg: 7">
+        <div class="col" style="--md: 7; --lg: 7">
           <p class="label muted">The playground</p>
           <h2 id="playground-title" class="heading-xl playground-title">
             Not everything needs a business case.
           </h2>
         </div>
-        <div class="col" style="--md: 6; --lg: 5">
+        <div class="col playground-aside" style="--md: 5; --lg: 5">
           <p class="lede playground-lede">
             Small experiments, unfinished ideas and things I build simply because they seem
             interesting.
@@ -113,7 +113,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     <div class="grid beyond-grid">
       <p class="heading-xl col beyond-headline" style="--md: 12">Life outside the browser.</p>
 
-      <figure class="col beyond-main zoom" style="--md: 7; --lg: 7">
+      <figure class="col beyond-tile zoom" style="--md: 4; --lg: 4">
         <div class="media">
           <Image
             src={beyondCars}
@@ -126,11 +126,10 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
         <figcaption class="meta">Vintage cars</figcaption>
       </figure>
 
-      <div class="col beyond-side" style="--md: 5; --lg: 5">
-        <figure class="zoom">
-          <div class="media">
-            <Image
-              src={beyondMotorcycles}
+      <figure class="col beyond-tile zoom" style="--md: 4; --lg: 4">
+        <div class="media">
+          <Image
+            src={beyondMotorcycles}
               alt="A motorcycle in a workshop setting. Placeholder image."
               widths={[480, 800]}
               sizes="(min-width: 48rem) 40vw, 100vw"
@@ -139,7 +138,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
           </div>
           <figcaption class="meta">Motorcycles</figcaption>
         </figure>
-        <figure class="zoom">
+        <figure class="col beyond-tile zoom" style="--md: 4; --lg: 4">
           <div class="media">
             <Image
               src={beyondWatches}
@@ -151,7 +150,6 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
           </div>
           <figcaption class="meta">Watches</figcaption>
         </figure>
-      </div>
     </div>
   </section>
 
@@ -327,8 +325,19 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     border-bottom: 1px solid var(--color-line);
   }
 
+  .playground .grid {
+    align-items: end;
+  }
+
   .playground-lede {
     font-size: var(--text-base);
+    max-width: none;
+  }
+
+  .playground-aside {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
   }
 
   .play-list-link {
@@ -359,28 +368,20 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     margin-bottom: clamp(1rem, 0.5rem + 2vw, 2rem);
   }
 
-  .beyond-main,
-  .beyond-side figure {
+  .beyond-tile {
     margin: 0;
     display: grid;
     gap: 0.6rem;
+    align-content: start;
   }
 
-  .beyond-main .media {
-    aspect-ratio: 4 / 3;
-  }
-
-  .beyond-side {
-    display: grid;
-    gap: var(--gap);
-  }
-
-  .beyond-side .media {
+  .beyond-tile .media {
     aspect-ratio: 4 / 5;
   }
 
   .journey-lede {
     font-size: var(--text-base);
+    max-width: none;
   }
 
   .journey-copy {
