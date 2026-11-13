@@ -80,7 +80,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
           </h2>
         </div>
         <div class="col" style="--md: 6; --lg: 5">
-          <p class="lede">
+          <p class="lede playground-lede">
             Small experiments, unfinished ideas and things I build simply because they seem
             interesting.
           </p>
@@ -152,14 +152,6 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
           <figcaption class="meta">Watches</figcaption>
         </figure>
       </div>
-
-      <div class="col beyond-list" style="--md: 12">
-        <p>
-          Vintage cars, motorcycles, watches, side businesses, and the travel and personal experiences
-          that have nothing to do with a screen.
-        </p>
-        <span class="placeholder-note">Placeholder imagery. Real photos to come.</span>
-      </div>
     </div>
   </section>
 
@@ -170,13 +162,13 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
       </div>
       <div class="col journey-copy" style="--md: 8; --lg: 7">
         <h2 id="journey-title" class="heading-xl">How I got here, in brief.</h2>
-        <p class="lede">
+        <p class="lede journey-lede">
           A short version of how I moved from spreadsheets and operations work into building
           software, and the side projects that kept me curious along the way.
         </p>
         <span class="placeholder-note">Placeholder copy. To be replaced with the real story.</span>
         <p>
-          <a class="link-arrow" href="/about">Read more on the About page</a>
+          <a class="link-arrow" href="/about">More on About</a>
         </p>
       </div>
     </div>
@@ -335,9 +327,13 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     border-bottom: 1px solid var(--color-line);
   }
 
+  .playground-lede {
+    font-size: var(--text-base);
+  }
+
   .play-list-link {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 8.5rem 1fr auto;
     align-items: center;
     gap: 1rem 1.5rem;
     padding-block: 1.1rem;
@@ -383,19 +379,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     aspect-ratio: 4 / 5;
   }
 
-  .beyond-list {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem 2rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--color-line);
-    margin-top: 0.5rem;
-  }
-
-  .beyond-list p {
-    max-width: 60ch;
+  .journey-lede {
+    font-size: var(--text-base);
   }
 
   .journey-copy {
