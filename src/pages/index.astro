@@ -7,9 +7,9 @@ import StatusBadge from '../components/ui/StatusBadge.astro';
 import { sortWork } from '../lib/related';
 import { site } from '../data/site';
 import heroImage from '../assets/placeholders/hero-workspace.jpg';
-import beyondCars from '../assets/placeholders/beyond-cars.jpg';
-import beyondCars2 from '../assets/placeholders/beyond-cars-2.jpg';
-import beyondCars3 from '../assets/placeholders/beyond-cars-3.jpg';
+import carVertical1 from '../assets/placeholders/car-vertical-1.jpg';
+import carVertical2 from '../assets/placeholders/car-vertical-2.jpg';
+import carVertical3 from '../assets/placeholders/car-vertical-3.jpg';
 
 const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
 
@@ -115,9 +115,9 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 
       {
         [
-          { src: beyondCars, alt: 'A vintage car parked on a quiet road. Placeholder image.', caption: '01 · Vintage cars' },
-          { src: beyondCars2, alt: 'A vintage car photographed up close. Placeholder image.', caption: '02 · Vintage cars' },
-          { src: beyondCars3, alt: 'A vintage car at dusk. Placeholder image.', caption: '03 · Vintage cars' },
+          { src: carVertical1, alt: 'A vintage car parked on a quiet road. Placeholder image.', caption: '01 · Vintage cars' },
+          { src: carVertical2, alt: 'A vintage car photographed up close. Placeholder image.', caption: '02 · Vintage cars' },
+          { src: carVertical3, alt: 'A vintage car at dusk. Placeholder image.', caption: '03 · Vintage cars' },
         ].map((tile) => (
           <figure class="col beyond-tile zoom" style="--md: 4; --lg: 4">
             <div class="media">
@@ -359,7 +359,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   }
 
   .beyond-tile .media {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 2 / 3;
   }
 
   .journey-lede {
