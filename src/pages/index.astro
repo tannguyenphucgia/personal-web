@@ -6,13 +6,12 @@ import ProjectCard from '../components/work/ProjectCard.astro';
 import StatusBadge from '../components/ui/StatusBadge.astro';
 import { sortWork } from '../lib/related';
 import { site } from '../data/site';
-import heroImage from '../assets/placeholders/hero-workspace.jpg';
 import beyondCars from '../assets/placeholders/beyond-cars.jpg';
 import beyondCars2 from '../assets/placeholders/beyond-cars-2.jpg';
 import beyondCars3 from '../assets/placeholders/beyond-cars-3.jpg';
 import beyondMotorcycles from '../assets/placeholders/beyond-motorcycles.jpg';
 import beyondWatches from '../assets/placeholders/beyond-watches.jpg';
-import HeroCar from '../components/hero/HeroCar.astro';
+import HeroCar from '../components/islands/HeroCar.vue';
 
 const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
 
@@ -39,19 +38,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 
       <figure class="hero-figure" data-reveal>
         <div class="hero-visual">
-          <div class="media hero-media">
-            <Image
-              src={heroImage}
-              alt="A quiet editorial workspace with a desk, notebooks and natural light. Placeholder image."
-              widths={[600, 900, 1200, 1600]}
-              sizes="(min-width: 64rem) 1392px, 100vw"
-              loading="eager"
-              fetchpriority="high"
-            />
-          </div>
-          <HeroCar />
+          <HeroCar client:load />
         </div>
-        <figcaption class="meta hero-caption">Placeholder: editorial workspace photo to come.</figcaption>
       </figure>
 
       <ul class="hero-tags" aria-label="Interests">
@@ -192,10 +180,6 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   </section>
 </BaseLayout>
 
-<script>
-  import '../scripts/hero-car';
-</script>
-
 <style>
   .hero-band {
     overflow: hidden;
@@ -274,18 +258,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 
   .hero-visual {
     position: relative;
-  }
-
-  .hero-media {
-    aspect-ratio: 16 / 9;
-    border-radius: 14px;
-  }
-
-  @media (min-width: 48rem) {
-    .hero-media {
-      aspect-ratio: auto;
-      height: clamp(200px, 36vh, 460px);
-    }
+    width: min(100%, 60rem);
+    height: clamp(200px, 36vh, 460px);
   }
 
   .hero-band .hero-caption {
