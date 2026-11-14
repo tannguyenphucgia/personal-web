@@ -49,6 +49,31 @@ no longer mounted; `src/pages/index.astro` renders `HeroCar3D.vue` instead.
 - Scroll departure advances and reverses with scroll position.
 - ~10.5k triangles, ~1.3 ms/frame under software rendering.
 
+## Latest changes (round 4) — camera framing and responsive sizing
+
+The 3D scene looked correct in the embedded browser but too small in regular
+Chrome. Root cause: the camera framing was solved against the canvas **width
+only**. The canvas spans the full viewport width (`100vw`) but the hero slot is
+short, so on a wide viewport the vertical field of view collapses and the car
+was cropped off the top of the frame while the distant end of the route ended
+up completely outside the canvas.
+
+- `src/lib/hero3d.ts` — the framing solver now enforces three constraints
+  instead of one: the parked car's projected width, a hard vertical fit (the
+  camera pulls back rather than cropping the car), and the route's start
+  staying inside the canvas (the camera tilts down slightly when needed).
+  The pitch is re-derived from the converged camera each pass so the result is
+  deterministic. The breakpoint is re-read on every resize and a `resize`
+  listener is used as a backstop for the ResizeObserver.
+- `src/pages/index.astro` — the hero visual slot grows with the viewport width
+  (`clamp(200px, max(36vh, 25vw), 600px)`), because a full-width canvas needs a
+  taller slot to hold a car that is 45–50 % of the viewport width.
+
+Measured projected width of the parked car, as a percentage of the viewport
+width: 46.0 % at 1920×1080, 1440×900, 1366×768 and 1280×720 (desktop), 50 % at
+1024×768 and 768×1024 (tablet), 62 % at 375×667 (mobile). The car is fully
+inside the canvas and clear of the CTA and the interest tags at every size.
+
 ## Done
 - Project setup: Astro 7, Vue 3, MDX, sitemap, self-hosted Inter and Instrument Serif (latin subset, only the weights used), TypeScript strict.
 - Design tokens, base and global styles, reveal and sticky-header script.

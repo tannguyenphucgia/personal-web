@@ -214,6 +214,10 @@ let narrowLayout = false;
 let targetFraction = 0.46;
 let targetWidthPx = 600;
 let currentLateral = 0;
+/** Current camera tilt, solved per canvas aspect. */
+let cameraPitch = MathUtils.degToRad(12);
+/** Set by the QA helper to force a breakpoint; null = follow the viewport. */
+let breakpointOverride: 'narrow' | 'tablet' | 'desktop' | null = null;
 
 interface SmokeParticle {
   sprite: Sprite;
@@ -327,13 +331,27 @@ const sampleRoute = (u: number): Sample => {
  *  Camera framing
  * ------------------------------------------------------------------ */
 
-const CAMERA_PITCH = MathUtils.degToRad(12);
+/** Default downward tilt of the camera, in radians. */
+const DEFAULT_CAMERA_PITCH = MathUtils.degToRad(12);
+const MIN_CAMERA_PITCH = MathUtils.degToRad(2);
 
-const applyCamera = (camY: number, camZ: number) => {
+/** The parked car may not reach above this normalised height in the canvas. */
+const MAX_CAR_TOP_NDC = 0.86;
+/** The distant start of the route must stay inside the canvas. */
+const MAX_ROUTE_TOP_NDC = 0.86;
+
+const applyCamera = (camY: number, camZ: number, pitch: number) => {
   if (!camera) return;
   camera.position.set(0, camY, camZ);
-  camera.rotation.set(-CAMERA_PITCH, 0, 0);
+  camera.rotation.set(-pitch, 0, 0);
   camera.updateMatrixWorld(true);
+};
+
+/** Projects a route sample (at mid-body height) into normalised device space. */
+const projectSample = (pose: Sample) => {
+  if (!camera) return { x: 0, y: 0 };
+  const v = new Vector3(pose.x, 0.7, pose.z).project(camera);
+  return { x: v.x, y: v.y };
 };
 
 const projectedBounds = (pose: Sample) => {
@@ -369,10 +387,19 @@ const projectedBounds = (pose: Sample) => {
 
 /**
  * Frames the parked car so it fills the requested share of the canvas width and
- * sits low in the frame. The vertical field of view is derived from the canvas
- * aspect so the camera always keeps the same distance from the car, which keeps
- * the perspective (and therefore the drama of the approach) consistent across
- * screen sizes. The height and distance are then solved numerically.
+ * sits low in the frame.
+ *
+ * The vertical field of view is derived from the canvas aspect so the camera
+ * keeps a constant distance from the car, which keeps the perspective (and the
+ * drama of the approach) consistent across screen sizes. On top of that the
+ * solver enforces two hard limits, because a wide-but-short canvas has a small
+ * vertical field of view:
+ *
+ *   1. the parked car must fit vertically inside the canvas, otherwise the
+ *      camera pulls back (the car gets a little smaller rather than being
+ *      cropped off the top of the frame);
+ *   2. the distant start of the route must stay inside the canvas, otherwise
+ *      the camera tilts down slightly.
  */
 const frameCamera = () => {
   if (!camera || !renderer || !hostEl || !rig) return;
@@ -388,18 +415,22 @@ const frameCamera = () => {
   camera.updateProjectionMatrix();
 
   const parked = sampleRoute(1);
+  const start = sampleRoute(0);
   const targetBottomNdc = narrowLayout ? -0.66 : -0.78;
 
   let camZ = CAMERA_DISTANCE;
   let camY = 2.2;
+  let pitch = DEFAULT_CAMERA_PITCH;
+  // Minimum distance forced by the vertical fit of the parked car.
+  let distanceFloor = 0;
 
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < 10; pass++) {
     // Distance bisection: larger camera distance => smaller projected car.
     let lo = 2;
     let hi = 90;
     for (let i = 0; i < 42; i++) {
       const mid = (lo + hi) / 2;
-      applyCamera(camY, mid);
+      applyCamera(camY, mid, pitch);
       const bounds = projectedBounds(parked);
       const widthPx = (bounds.width / 2) * w;
       if (widthPx > targetWidthPx) lo = mid;
@@ -407,13 +438,56 @@ const frameCamera = () => {
     }
     camZ = (lo + hi) / 2;
 
+    // Vertical fit: the car may not be cropped by the top of the canvas.
+    applyCamera(camY, camZ, pitch);
+    const fitBounds = projectedBounds(parked);
+    const allowedHeight = MAX_CAR_TOP_NDC - fitBounds.minY;
+    if (fitBounds.height > allowedHeight) {
+      // Projected size scales with 1 / distance, so scale the distance.
+      distanceFloor = Math.max(distanceFloor, camZ * (fitBounds.height / allowedHeight));
+    }
+    camZ = Math.max(camZ, distanceFloor);
+
     // Height bisection: higher camera => car sits lower in the frame.
-    applyCamera(camY, camZ);
+    applyCamera(camY, camZ, pitch);
     lo = 0.2;
     hi = 40;
     for (let i = 0; i < 42; i++) {
       const mid = (lo + hi) / 2;
-      applyCamera(mid, camZ);
+      applyCamera(mid, camZ, pitch);
+      const bounds = projectedBounds(parked);
+      if (bounds.minY > targetBottomNdc) lo = mid;
+      else hi = mid;
+    }
+    camY = (lo + hi) / 2;
+
+    // Tilt: keep the distant start of the route inside the canvas. Derived
+    // from the converged camera every pass, so the result does not depend on
+    // the path the solver took to get here.
+    applyCamera(camY, camZ, DEFAULT_CAMERA_PITCH);
+    if (projectSample(start).y > MAX_ROUTE_TOP_NDC) {
+      let pLo = MIN_CAMERA_PITCH;
+      let pHi = DEFAULT_CAMERA_PITCH;
+      for (let i = 0; i < 30; i++) {
+        const mid = (pLo + pHi) / 2;
+        applyCamera(camY, camZ, mid);
+        if (projectSample(start).y > MAX_ROUTE_TOP_NDC) pHi = mid;
+        else pLo = mid;
+      }
+      pitch = pLo;
+    } else {
+      pitch = DEFAULT_CAMERA_PITCH;
+    }
+  }
+
+  // Final refinement: re-anchor the height for the tilt that was just chosen.
+  applyCamera(camY, camZ, pitch);
+  {
+    let lo = 0.2;
+    let hi = 40;
+    for (let i = 0; i < 42; i++) {
+      const mid = (lo + hi) / 2;
+      applyCamera(mid, camZ, pitch);
       const bounds = projectedBounds(parked);
       if (bounds.minY > targetBottomNdc) lo = mid;
       else hi = mid;
@@ -421,10 +495,11 @@ const frameCamera = () => {
     camY = (lo + hi) / 2;
   }
 
-  applyCamera(camY, camZ);
+  applyCamera(camY, camZ, pitch);
+  cameraPitch = pitch;
 
   // How far the car must travel to leave the frame on the right.
-  const depth = camY * Math.sin(CAMERA_PITCH) + (camZ - parked.z) * Math.cos(CAMERA_PITCH);
+  const depth = camY * Math.sin(pitch) + (camZ - parked.z) * Math.cos(pitch);
   const visibleHalfWidth = depth * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
   const halfExtent = rig.bounds.length / 2;
   exitDistance = visibleHalfWidth + halfExtent + 0.6;
@@ -598,11 +673,33 @@ const frame = () => {
  *  Lifecycle
  * ------------------------------------------------------------------ */
 
+/**
+ * Re-reads the layout breakpoint. Called on every resize so that the framing
+ * follows the viewport (and the browser zoom) instead of only the size the
+ * page happened to have when it loaded.
+ */
+const updateBreakpoint = () => {
+  if (breakpointOverride !== null) {
+    narrowLayout = breakpointOverride === 'narrow';
+    targetFraction =
+      breakpointOverride === 'narrow' ? 0.62 : breakpointOverride === 'tablet' ? 0.5 : 0.46;
+    routeScale = breakpointOverride === 'narrow' ? 0.6 : breakpointOverride === 'tablet' ? 0.85 : 1;
+    return;
+  }
+  const narrow = window.matchMedia('(max-width: 47.99rem)').matches;
+  const tablet = window.matchMedia('(min-width: 48rem) and (max-width: 63.99rem)').matches;
+  narrowLayout = narrow;
+  targetFraction = narrow ? 0.62 : tablet ? 0.5 : 0.46;
+  routeScale = narrow ? 0.6 : tablet ? 0.85 : 1;
+};
+
 const resize = () => {
   if (!renderer || !hostEl || !rig) return;
   const w = hostEl.clientWidth;
   const h = hostEl.clientHeight;
   if (!w || !h) return;
+
+  updateBreakpoint();
 
   renderer.setPixelRatio(
     Math.min(window.devicePixelRatio || 1, narrowLayout ? 1.6 : 2),
@@ -631,6 +728,17 @@ const onContextLost = (event: Event) => {
   disposed = true;
 };
 
+let resizeQueued = false;
+const onWindowResize = () => {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => {
+    resizeQueued = false;
+    resize();
+    ScrollTrigger.refresh();
+  });
+};
+
 export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null {
   const { host, canvas, hero } = opts;
   hostEl = host;
@@ -640,11 +748,7 @@ export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null 
   if (!host || !canvas || !hero) return null;
 
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const narrow = window.matchMedia('(max-width: 47.99rem)').matches;
-  const tablet = window.matchMedia('(min-width: 48rem) and (max-width: 63.99rem)').matches;
-  narrowLayout = narrow;
-  targetFraction = narrow ? 0.62 : tablet ? 0.5 : 0.46;
-  routeScale = narrow ? 0.6 : tablet ? 0.85 : 1;
+  updateBreakpoint();
 
   gsap.registerPlugin(ScrollTrigger);
 
@@ -702,7 +806,7 @@ export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null 
   rig = createCamry1986Model();
   scene.add(rig.root);
 
-  setupSmoke(narrow ? 14 : 26);
+  setupSmoke(narrowLayout ? 14 : 26);
 
   resize();
 
@@ -712,6 +816,10 @@ export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null 
     ScrollTrigger.refresh();
   });
   resizeObserver.observe(host);
+
+  // Backstop: the observer does not fire while the tab is hidden, and some
+  // browsers do not report vh/vw driven size changes to it.
+  window.addEventListener('resize', onWindowResize);
 
   canvas.addEventListener('webglcontextlost', onContextLost);
 
@@ -766,6 +874,7 @@ export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null 
   const dispose = () => {
     disposed = true;
     cancelAnimationFrame(raf);
+    window.removeEventListener('resize', onWindowResize);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     resizeObserver?.disconnect();
     entranceTl?.kill();
@@ -850,6 +959,28 @@ const debugApi = {
       textures: renderer.info.memory.textures,
     };
   },
+  /** Measure the parked car's projected size (QA helper). */
+  measure() {
+    const parked = sampleRoute(1);
+    const b = projectedBounds(parked);
+    const cw = hostEl?.clientWidth ?? 0;
+    const ch = hostEl?.clientHeight ?? 0;
+    return {
+      canvas: { w: cw, h: ch, aspect: +(cw / ch).toFixed(3) },
+      pxWidth: Math.round((b.width / 2) * cw),
+      pxHeight: Math.round((b.height / 2) * ch),
+      pctWidth: +((b.width / 2) * 100).toFixed(1),
+      pctHeight: +((b.height / 2) * 100).toFixed(1),
+      widthErrorPct: +((((b.width / 2) * cw) / targetWidthPx - 1) * 100).toFixed(2),
+      minY: +b.minY.toFixed(3),
+      maxY: +b.maxY.toFixed(3),
+      targetWidthPx: Math.round(targetWidthPx),
+      fov: camera ? +camera.fov.toFixed(2) : null,
+      pitchDeg: +((cameraPitch * 180) / Math.PI).toFixed(2),
+      camY: camera ? +camera.position.y.toFixed(2) : null,
+      camZ: camera ? +camera.position.z.toFixed(2) : null,
+    };
+  },
   tick(times = 1) {
     let t = gsap.globalTimeline.time();
     for (let i = 0; i < times; i++) {
@@ -866,12 +997,15 @@ const debugApi = {
       })),
     };
   },
-  setLayout(narrow: boolean) {
-    narrowLayout = narrow;
-    targetFraction = narrow ? 0.62 : 0.46;
-    routeScale = narrow ? 0.6 : 1;
+  setLayout(mode: 'narrow' | 'tablet' | 'desktop') {
+    breakpointOverride = mode;
     resize();
     return { narrowLayout, targetFraction, fov: camera?.fov };
+  },
+  /** Re-solve the framing for the current canvas size (QA helper). */
+  reframe() {
+    resize();
+    return debugApi.measure();
   },
   capture(dt = 0) {
     if (!renderer || !scene || !camera) return '';

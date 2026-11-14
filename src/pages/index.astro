@@ -265,7 +265,12 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   .hero-visual {
     position: relative;
     width: min(100%, 60rem);
-    height: clamp(200px, 36vh, 460px);
+    /*
+     * The 3D canvas spans the full viewport width, so the slot has to grow
+     * with the viewport width as well as its height: a wide but short slot
+     * would crop the car off the top of the frame.
+     */
+    height: clamp(200px, max(36vh, 25vw), 600px);
   }
 
   .hero-band .hero-caption {
