@@ -36,7 +36,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
         <a class="btn hero-cta" href="/work">See the work</a>
       </div>
 
-      <figure class="hero-figure" data-reveal>
+      <figure class="hero-figure">
         <div class="hero-visual">
           <HeroCar client:load />
         </div>
@@ -202,6 +202,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   }
 
   .hero-copy {
+    position: relative;
+    z-index: 2;
     display: grid;
     justify-items: center;
     gap: clamp(0.6rem, 0.4rem + 1vh, 1rem);
@@ -236,6 +238,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   }
 
   .hero-tags {
+    position: relative;
+    z-index: 2;
     list-style: none;
     padding: 0;
     display: flex;

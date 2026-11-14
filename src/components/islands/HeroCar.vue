@@ -3,11 +3,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-// Temporary illustration of a 1986 Toyota Camry. Replace the SVG with the final artwork.
 const stage = ref<HTMLElement | null>(null);
 const depart = ref<HTMLElement | null>(null);
 const enter = ref<HTMLElement | null>(null);
 const drift = ref<HTMLElement | null>(null);
+const shadow = ref<HTMLElement | null>(null);
 const ready = ref(false);
 
 let ctx: gsap.Context | undefined;
@@ -17,8 +17,9 @@ onMounted(() => {
   const d = depart.value;
   const e = enter.value;
   const r = drift.value;
+  const sh = shadow.value;
   const hero = el?.closest<HTMLElement>('[data-hero]');
-  if (!el || !d || !e || !r || !hero) return;
+  if (!el || !d || !e || !r || !sh || !hero) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) {
@@ -26,54 +27,320 @@ onMounted(() => {
     return;
   }
 
-  // Softer drift on small screens.
   const compact = window.matchMedia('(max-width: 47.99rem)').matches;
-  const k = compact ? 0.4 : 1;
+  const k = compact ? 0.55 : 1;
 
   gsap.registerPlugin(ScrollTrigger);
+  gsap.ticker.lagSmoothing(0);
 
   ctx = gsap.context(() => {
-    const carWidth = d.offsetWidth;
-    const heroWidth = hero.clientWidth;
-    const startX = -(heroWidth / 2 + carWidth);
-    const exitX = heroWidth / 2 + carWidth;
-    const smoke = el.querySelectorAll('[data-smoke]');
-    const exhaust = el.querySelectorAll('[data-exhaust]');
+    const carWidth = d.offsetWidth || 560;
+    const heroWidth = hero.clientWidth || window.innerWidth;
+    const startX = -(heroWidth * 0.55 + carWidth);
+    const exitX = heroWidth * 0.55 + carWidth;
 
-    gsap.set(e, { x: startX, y: 8 });
-    gsap.set([...smoke, ...exhaust], { opacity: 0 });
+    const smokePuffs = gsap.utils.toArray<HTMLElement>('[data-smoke]', el);
+    const skidMarks = gsap.utils.toArray<HTMLElement>('[data-skid]', el);
+    const exhaustPuffs = gsap.utils.toArray<HTMLElement>('[data-exhaust]', el);
+
+    // Initial state before entrance
+    gsap.set(d, { x: 0, y: 0, rotation: 0 });
+    gsap.set(e, { x: startX, y: -30 * k });
+    gsap.set(r, {
+      rotation: 0,
+      skewX: 0,
+      scaleY: 1,
+      transformOrigin: '45% 82%',
+    });
+    gsap.set(sh, {
+      rotation: -5,
+      scaleX: 0.94,
+      scaleY: 0.9,
+      opacity: 0.55,
+      transformOrigin: '50% 50%',
+    });
+    gsap.set(smokePuffs, { opacity: 0, scale: 0.25, x: 0, y: 0 });
+    gsap.set(skidMarks, { opacity: 0, scaleX: 0, transformOrigin: '0% 50%' });
+    gsap.set(exhaustPuffs, { opacity: 0, scale: 0.3, x: 0, y: 0 });
+
     ready.value = true;
 
-    const createDeparture = () => {
-      ctx?.add(() => {
-        const departure = gsap.timeline({
-          scrollTrigger: {
-            trigger: hero,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 0.8,
-          },
-        });
+    // Coordinated 3.0s entrance timeline with 4 distinct phases (A -> B -> C -> D)
+    const entrance = gsap.timeline({
+      defaults: { overwrite: 'auto' },
+    });
 
-        departure
-          .to(d, { x: exitX, ease: 'power2.in', duration: 1 }, 0)
-          .to(d, { rotation: -1.2 * k, ease: 'sine.inOut', duration: 0.5 }, 0)
-          .to(exhaust, { opacity: 0.5, x: -10, duration: 0.5, stagger: 0.1, ease: 'none' }, 0)
-          .to(exhaust, { opacity: 0, duration: 0.5, ease: 'none' }, 0.5);
-      });
-    };
+    // Phase A — Approach (0% – 55% | 0.00s -> 1.65s)
+    // Enters from off-screen left, accelerates smoothly toward the center on a slightly higher line
+    entrance.to(
+      e,
+      {
+        x: -210 * k,
+        y: -24 * k,
+        duration: 1.65,
+        ease: 'power2.in',
+      },
+      0,
+    );
+    entrance.to(
+      r,
+      {
+        rotation: -0.8 * k,
+        scaleY: 0.985,
+        duration: 0.45,
+        ease: 'sine.inOut',
+      },
+      1.2,
+    );
 
-    gsap
-      .timeline({ onComplete: createDeparture })
-      .to(e, { x: -60, y: -6, duration: 1.5, ease: 'power2.in' }, 0)
-      .to(r, { rotation: 7 * k, duration: 0.6, ease: 'sine.out' }, 1.1)
-      .to(e, { x: 0, y: 0, duration: 0.9, ease: 'power3.out' }, 1.5)
-      .to(smoke, { opacity: 0.6, x: -12, duration: 0.5, stagger: 0.08, ease: 'power1.out' }, 1.7)
-      .to(r, { rotation: -1.5 * k, duration: 0.35, ease: 'sine.inOut' }, 2.2)
-      .to(r, { rotation: 0, duration: 0.45, ease: 'sine.out' }, 2.55)
-      .to(e, { y: 3, duration: 0.12, ease: 'power1.out', yoyo: true, repeat: 1 }, 2.4)
-      .to(smoke, { opacity: 0, x: -30, duration: 0.9, stagger: 0.08, ease: 'power1.in' }, 2.2);
-  });
+    // Phase B — Drift initiation (55% – 70% | 1.65s -> 2.10s)
+    // Car brakes hard, arcs downward along a curved trajectory, and pitches tail-out (+7.8 deg)
+    entrance.to(
+      e,
+      {
+        x: -75 * k,
+        y: 16 * k,
+        duration: 0.45,
+        ease: 'sine.inOut',
+      },
+      1.65,
+    );
+    entrance.to(
+      r,
+      {
+        rotation: 7.8 * k,
+        skewX: -3.5 * k,
+        scaleY: 0.945,
+        duration: 0.42,
+        ease: 'power2.out',
+      },
+      1.65,
+    );
+    entrance.to(
+      sh,
+      {
+        rotation: 3 * k,
+        scaleX: 1.06,
+        scaleY: 1.14,
+        opacity: 0.78,
+        duration: 0.42,
+        ease: 'power2.out',
+      },
+      1.65,
+    );
+
+    // Tire scrub marks & initial burst of tire smoke behind rear and front wheels
+    entrance.to(
+      skidMarks,
+      {
+        opacity: 0.34,
+        scaleX: 1,
+        duration: 0.48,
+        stagger: 0.05,
+        ease: 'power2.out',
+      },
+      1.66,
+    );
+    entrance.to(
+      smokePuffs,
+      {
+        opacity: (i: number) => (i < 4 ? 0.65 : 0.48),
+        scale: (i: number) => 1.25 + (i % 4) * 0.32,
+        x: (i: number) => (-28 - (i % 4) * 20) * k,
+        y: (i: number) => (-8 - (i % 3) * 8) * k,
+        duration: 0.52,
+        stagger: 0.045,
+        ease: 'power2.out',
+      },
+      1.66,
+    );
+
+    // Phase C — Sideways drift & countersteer (70% – 90% | 2.10s -> 2.70s)
+    // Car slides laterally while scrubbing speed, holds the drift angle briefly, then countersteers
+    entrance.to(
+      e,
+      {
+        x: 12 * k,
+        y: 4 * k,
+        duration: 0.6,
+        ease: 'power3.out',
+      },
+      2.1,
+    );
+    entrance.to(
+      r,
+      {
+        rotation: 5.2 * k,
+        skewX: -2.2 * k,
+        scaleY: 0.96,
+        duration: 0.26,
+        ease: 'none',
+      },
+      2.1,
+    );
+    entrance.to(
+      r,
+      {
+        rotation: -2.8 * k,
+        skewX: 1.2 * k,
+        scaleY: 0.98,
+        duration: 0.34,
+        ease: 'sine.inOut',
+      },
+      2.36,
+    );
+    entrance.to(
+      sh,
+      {
+        rotation: -7 * k,
+        scaleX: 1.02,
+        scaleY: 1.04,
+        opacity: 0.72,
+        duration: 0.55,
+        ease: 'sine.inOut',
+      },
+      2.12,
+    );
+
+    // Tire smoke billows outward and fades during the sideways slide
+    entrance.to(
+      smokePuffs,
+      {
+        opacity: 0,
+        scale: (i: number) => 2.25 + (i % 4) * 0.4,
+        x: (i: number) => (-74 - (i % 4) * 28) * k,
+        y: (i: number) => (-20 - (i % 3) * 11) * k,
+        duration: 0.75,
+        stagger: 0.04,
+        ease: 'power1.out',
+      },
+      2.16,
+    );
+    entrance.to(
+      skidMarks,
+      {
+        opacity: 0,
+        duration: 0.65,
+        ease: 'power1.in',
+      },
+      2.28,
+    );
+
+    // Phase D — Settle into parked position (90% – 100% | 2.70s -> 3.05s)
+    // Straightens body to 0 deg, centers at (0, 0), and performs a subtle suspension bounce
+    entrance.to(
+      e,
+      {
+        x: 0,
+        y: 0,
+        duration: 0.35,
+        ease: 'power2.out',
+      },
+      2.7,
+    );
+    entrance.to(
+      r,
+      {
+        rotation: 0,
+        skewX: 0,
+        scaleY: 1.028,
+        y: -4 * k,
+        duration: 0.17,
+        ease: 'sine.out',
+      },
+      2.7,
+    );
+    entrance.to(
+      r,
+      {
+        scaleY: 1,
+        y: 0,
+        duration: 0.2,
+        ease: 'bounce.out',
+      },
+      2.87,
+    );
+    entrance.to(
+      sh,
+      {
+        rotation: -5,
+        scaleX: 1,
+        scaleY: 1,
+        opacity: 0.68,
+        duration: 0.3,
+        ease: 'sine.out',
+      },
+      2.7,
+    );
+
+    // Scroll-driven departure on outer wrapper `d` (`ref="depart"`)
+    // Completely isolated from `e` and `r`, so there is never a jump or transform conflict
+    const departure = gsap.timeline({
+      scrollTrigger: {
+        trigger: hero,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 0.65,
+        invalidateOnRefresh: true,
+      },
+    });
+
+    departure
+      .to(
+        d,
+        {
+          x: exitX,
+          ease: 'power2.in',
+          duration: 1,
+        },
+        0,
+      )
+      .to(
+        d,
+        {
+          rotation: -1.4 * k,
+          y: 2 * k,
+          ease: 'sine.out',
+          duration: 0.35,
+        },
+        0,
+      )
+      .to(
+        d,
+        {
+          rotation: 0,
+          y: 0,
+          ease: 'sine.inOut',
+          duration: 0.65,
+        },
+        0.35,
+      )
+      .to(
+        exhaustPuffs,
+        {
+          opacity: 0.42,
+          scale: 1.35,
+          x: -28 * k,
+          y: -6 * k,
+          duration: 0.35,
+          stagger: 0.07,
+          ease: 'power1.out',
+        },
+        0.02,
+      )
+      .to(
+        exhaustPuffs,
+        {
+          opacity: 0,
+          scale: 2.1,
+          x: -60 * k,
+          duration: 0.45,
+          stagger: 0.07,
+          ease: 'none',
+        },
+        0.35,
+      );
+  }, el);
 });
 
 onBeforeUnmount(() => {
@@ -85,38 +352,47 @@ onBeforeUnmount(() => {
   <div ref="stage" class="car-stage" :class="{ 'is-ready': ready }" aria-hidden="true">
     <div ref="depart" class="car-depart">
       <div ref="enter" class="car-enter">
+        <!-- Soft ground shadow beneath the Camry -->
+        <div ref="shadow" class="car-ground-shadow"></div>
+
+        <!-- Subtle dual tire scrub marks during drift initiation -->
+        <div class="car-skids">
+          <span data-skid class="skid skid-rear"></span>
+          <span data-skid class="skid skid-front"></span>
+        </div>
+
+        <!-- Tire smoke particles anchored at rear (15%, 18%) & front-left (53%, 2%) contact patches -->
+        <div class="car-smoke-layer">
+          <span data-smoke class="smoke-puff smoke-1"></span>
+          <span data-smoke class="smoke-puff smoke-2"></span>
+          <span data-smoke class="smoke-puff smoke-3"></span>
+          <span data-smoke class="smoke-puff smoke-4"></span>
+          <span data-smoke class="smoke-puff smoke-5"></span>
+          <span data-smoke class="smoke-puff smoke-6"></span>
+        </div>
+
+        <!-- Subtle exhaust wisps on scroll departure -->
+        <div class="car-exhaust-layer">
+          <span data-exhaust class="exhaust-puff exhaust-1"></span>
+          <span data-exhaust class="exhaust-puff exhaust-2"></span>
+          <span data-exhaust class="exhaust-puff exhaust-3"></span>
+        </div>
+
+        <!-- Inner body wrapper for drift yaw rotation & suspension bounce -->
         <div ref="drift" class="car-drift">
-          <svg class="car-svg" viewBox="0 0 400 140" focusable="false">
-            <ellipse class="car-shadow" cx="200" cy="137" rx="170" ry="3" />
-
-            <g class="car-smoke">
-              <circle data-smoke cx="80" cy="128" r="9" />
-              <circle data-smoke cx="56" cy="126" r="12" />
-              <circle data-smoke cx="32" cy="130" r="9" />
-            </g>
-
-            <g class="car-exhaust">
-              <circle data-exhaust cx="12" cy="116" r="4" />
-              <circle data-exhaust cx="4" cy="110" r="3" />
-            </g>
-
-            <path
-              class="car-body"
-              d="M18 112 L18 92 Q18 84 28 82 L86 74 L124 46 Q138 36 160 36 L244 36 Q266 36 280 50 L312 74 L368 80 Q384 82 384 96 L384 112 Q384 120 376 120 L26 120 Q18 120 18 112 Z"
+          <picture class="car-picture">
+            <source srcset="/images/camry-1986.webp" type="image/webp" />
+            <img
+              class="car-img"
+              src="/images/camry-1986.png"
+              width="1200"
+              height="520"
+              alt=""
+              decoding="async"
+              fetchpriority="high"
+              draggable="false"
             />
-            <path class="car-glass" d="M92 76 L128 50 Q136 44 150 44 L196 44 L196 76 Z" />
-            <path class="car-glass" d="M204 44 L246 44 Q258 46 268 56 L290 76 L204 76 Z" />
-            <path class="car-line" d="M198 80 L198 116" />
-            <rect class="car-light-front" x="370" y="88" width="12" height="8" rx="2" />
-            <rect class="car-light-rear" x="18" y="88" width="8" height="10" rx="2" />
-
-            <circle class="car-arch" cx="96" cy="120" r="23" />
-            <circle class="car-arch" cx="304" cy="120" r="23" />
-            <circle class="car-tyre" cx="96" cy="120" r="18" />
-            <circle class="car-tyre" cx="304" cy="120" r="18" />
-            <circle class="car-hub" cx="96" cy="120" r="8" />
-            <circle class="car-hub" cx="304" cy="120" r="8" />
-          </svg>
+          </picture>
         </div>
       </div>
     </div>
@@ -125,12 +401,11 @@ onBeforeUnmount(() => {
 
 <style scoped>
   .car-stage {
-    --car-w: min(39rem, 65vw);
+    --car-w: clamp(19rem, 52vw, 37rem);
     position: absolute;
-    top: 0;
-    bottom: 0;
+    inset: 0;
     left: 50%;
-    z-index: 0;
+    z-index: 1;
     width: 100vw;
     transform: translateX(-50%);
     pointer-events: none;
@@ -143,68 +418,172 @@ onBeforeUnmount(() => {
 
   .car-depart {
     position: absolute;
-    bottom: 6%;
+    bottom: 2%;
     left: calc(50% - var(--car-w) / 2);
     width: var(--car-w);
-    transform-origin: 50% 100%;
+    will-change: transform;
   }
 
-  .car-enter,
-  .car-drift {
+  .car-enter {
+    position: relative;
     width: 100%;
+    will-change: transform;
   }
 
   .car-drift {
-    transform-origin: 50% 92%;
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    will-change: transform;
   }
 
-  .car-svg {
+  .car-picture,
+  .car-img {
     display: block;
     width: 100%;
     height: auto;
-    overflow: visible;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 14px 22px rgb(3 7 18 / 0.55));
   }
 
-  .car-shadow {
-    fill: rgb(0 0 0 / 0.35);
+  .car-ground-shadow {
+    position: absolute;
+    left: 7%;
+    right: 6%;
+    bottom: 4%;
+    z-index: 0;
+    height: 18%;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse at center,
+      rgb(2 5 14 / 0.85) 0%,
+      rgb(4 9 24 / 0.5) 54%,
+      transparent 78%
+    );
+    filter: blur(6px);
+    will-change: transform, opacity;
   }
 
-  .car-body {
-    fill: #1d4d74;
-    stroke: rgb(220 230 240 / 0.45);
-    stroke-width: 1.5;
+  .car-skids {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
   }
 
-  .car-glass {
-    fill: #0a1126;
+  .skid {
+    position: absolute;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(185 198 222 / 0.28) 45%,
+      rgb(224 234 250 / 0.5) 100%
+    );
+    filter: blur(1px);
   }
 
-  .car-line {
-    fill: none;
-    stroke: #0a1126;
-    stroke-width: 1.5;
+  .skid-rear {
+    left: 2%;
+    bottom: 18%;
+    width: 20%;
+    transform: rotate(6deg);
   }
 
-  .car-light-front,
-  .car-light-rear {
-    fill: #ffe9c7;
+  .skid-front {
+    left: 38%;
+    bottom: 2%;
+    width: 22%;
+    transform: rotate(5deg);
   }
 
-  .car-arch {
-    fill: #05091a;
+  .car-smoke-layer,
+  .car-exhaust-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
   }
 
-  .car-tyre {
-    fill: #111;
+  .smoke-puff,
+  .exhaust-puff {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgb(232 238 250 / 0.68) 0%,
+      rgb(186 200 226 / 0.36) 48%,
+      transparent 74%
+    );
+    filter: blur(5px);
+    will-change: transform, opacity;
   }
 
-  .car-hub {
-    fill: #c9cedb;
+  /* Rear wheel contact patch (~15% from left, ~18% from bottom) */
+  .smoke-1 {
+    left: 11%;
+    bottom: 16%;
+    width: 42px;
+    height: 28px;
   }
 
-  .car-smoke circle,
-  .car-exhaust circle {
-    fill: #c7ccd9;
-    opacity: 0;
+  .smoke-2 {
+    left: 14%;
+    bottom: 18%;
+    width: 52px;
+    height: 34px;
+  }
+
+  .smoke-3 {
+    left: 9%;
+    bottom: 20%;
+    width: 58px;
+    height: 38px;
+  }
+
+  .smoke-4 {
+    left: 17%;
+    bottom: 15%;
+    width: 44px;
+    height: 30px;
+  }
+
+  /* Front-left wheel contact patch (~53% from left, ~2% from bottom) */
+  .smoke-5 {
+    left: 48%;
+    bottom: 1%;
+    width: 40px;
+    height: 24px;
+  }
+
+  .smoke-6 {
+    left: 44%;
+    bottom: 3%;
+    width: 48px;
+    height: 28px;
+  }
+
+  /* Exhaust pipe area near rear bumper (~3% from left, ~38% from bottom) */
+  .exhaust-1 {
+    left: 3%;
+    bottom: 36%;
+    width: 24px;
+    height: 16px;
+  }
+
+  .exhaust-2 {
+    left: 1%;
+    bottom: 38%;
+    width: 30px;
+    height: 20px;
+  }
+
+  .exhaust-3 {
+    left: 0%;
+    bottom: 35%;
+    width: 36px;
+    height: 22px;
   }
 </style>
