@@ -12,6 +12,7 @@ import beyondCars2 from '../assets/placeholders/beyond-cars-2.jpg';
 import beyondCars3 from '../assets/placeholders/beyond-cars-3.jpg';
 import beyondMotorcycles from '../assets/placeholders/beyond-motorcycles.jpg';
 import beyondWatches from '../assets/placeholders/beyond-watches.jpg';
+import HeroCar from '../components/hero/HeroCar.astro';
 
 const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
 
@@ -24,7 +25,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 ---
 
 <BaseLayout title={site.name}>
-  <section class="hero-band" aria-labelledby="hero-title">
+  <section class="hero-band" aria-labelledby="hero-title" data-hero>
     <div class="container hero">
       <div class="hero-copy">
         <p class="hero-badge">A personal archive — est. 2026</p>
@@ -37,15 +38,18 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
       </div>
 
       <figure class="hero-figure" data-reveal>
-        <div class="media hero-media">
-          <Image
-            src={heroImage}
-            alt="A quiet editorial workspace with a desk, notebooks and natural light. Placeholder image."
-            widths={[600, 900, 1200, 1600]}
-            sizes="(min-width: 64rem) 1392px, 100vw"
-            loading="eager"
-            fetchpriority="high"
-          />
+        <div class="hero-visual">
+          <div class="media hero-media">
+            <Image
+              src={heroImage}
+              alt="A quiet editorial workspace with a desk, notebooks and natural light. Placeholder image."
+              widths={[600, 900, 1200, 1600]}
+              sizes="(min-width: 64rem) 1392px, 100vw"
+              loading="eager"
+              fetchpriority="high"
+            />
+          </div>
+          <HeroCar />
         </div>
         <figcaption class="meta hero-caption">Placeholder: editorial workspace photo to come.</figcaption>
       </figure>
@@ -188,8 +192,13 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   </section>
 </BaseLayout>
 
+<script>
+  import '../scripts/hero-car';
+</script>
+
 <style>
   .hero-band {
+    overflow: hidden;
     background: radial-gradient(
       ellipse 70% 80% at 50% 40%,
       var(--color-hero) 0%,
@@ -261,6 +270,10 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     width: min(100%, 60rem);
     display: grid;
     gap: 0.6rem;
+  }
+
+  .hero-visual {
+    position: relative;
   }
 
   .hero-media {
