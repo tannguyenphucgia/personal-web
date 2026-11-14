@@ -28,7 +28,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
     <div class="container hero">
       <div class="hero-copy">
         <p class="hero-badge">A personal archive — est. 2026</p>
-        <h1 id="hero-title" class="display hero-title">I like <em>building</em> things.</h1>
+        <h1 id="hero-title" class="display hero-title">I love <em>building</em> things.</h1>
         <p class="hero-sub">
           Sometimes they're useful.<br />
           Sometimes I just like messing around.
@@ -202,16 +202,16 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   .hero {
     display: grid;
     justify-items: center;
-    gap: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
-    padding-top: clamp(2.5rem, 1.5rem + 2vw, 4rem);
-    padding-bottom: clamp(2.5rem, 1.5rem + 2vw, 3.5rem);
+    gap: clamp(1rem, 0.6rem + 1.5vh, 1.75rem);
+    padding-top: clamp(0.75rem, 0.5rem + 1.5vh, 2rem);
+    padding-bottom: clamp(1rem, 0.6rem + 1.5vh, 2rem);
     text-align: center;
   }
 
   .hero-copy {
     display: grid;
     justify-items: center;
-    gap: 1rem;
+    gap: clamp(0.5rem, 0.3rem + 0.8vh, 0.75rem);
   }
 
   .hero-badge {
@@ -237,7 +237,7 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
   }
 
   .hero-cta {
-    margin-top: 0.5rem;
+    margin-top: 0.25rem;
     background: var(--color-on-navy);
     color: var(--color-navy);
   }
@@ -270,7 +270,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 
   @media (min-width: 48rem) {
     .hero-media {
-      aspect-ratio: 21 / 8;
+      aspect-ratio: auto;
+      height: clamp(180px, 30vh, 420px);
     }
   }
 
