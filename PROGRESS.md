@@ -2,12 +2,52 @@
 
 Status: build passes (`npm run build`, 13 pages, sitemap). `npm run check` reports 0 errors and 0 warnings. Dev server at http://localhost:4321/ (`npm run dev -- --host localhost`). Local git repo on `main`. No remote yet.
 
-## Latest changes (round 2)
-- Palette: navy `#0F1B3D` is the site background, white `#FFFFFF` is the text, orange `#FF7A2F` is the accent. Replaces the original cream palette, at your request.
-- Homepage hero moved onto a navy band with white text, orange italic accent word and an orange pill button, following the Tab-style layout you referenced.
-- Header brand now reads "Tan Nguyen". The site name "Things I've Made." remains for SEO and titles.
-- Work page: line break in the intro, a fourth placeholder project (Team Intake Tracker), and a three-up carousel with previous and next arrows. Shows one project on mobile and two on tablet.
-- Placeholder images regenerated in the new palette.
+## Latest changes (round 3) — cinematic 3D hero
+
+The flat PNG "drift" hero was replaced with a real 3D scene. The old 2D island
+(`src/components/islands/HeroCar.vue`) is kept in the repo as a fallback but is
+no longer mounted; `src/pages/index.astro` renders `HeroCar3D.vue` instead.
+
+### Files
+
+- `src/lib/camry3d.ts` — procedural low-poly 1986 Toyota Camry (V10 sedan).
+  Built from Three.js geometry only: extruded body and greenhouse, separate
+  wheels on steering pivots, canvas-generated `TOYOTA` grille badge and
+  headlight textures. No external model files, no licence questions.
+- `src/lib/hero3d.ts` — the scene: camera, lighting, spline route, drift
+  physics, tyre smoke, GSAP timelines, ScrollTrigger departure, cleanup.
+  Imported dynamically so Three.js becomes its own async chunk.
+- `src/components/islands/HeroCar3D.vue` — thin Vue island that loads the scene
+  and owns the canvas, the fallback image and reduced-motion behaviour.
+
+### Animation
+
+- **Route**: a curvature-profile spline (straight → ramp → apex → ramp →
+  straight) integrated in world space. The car starts far away in the upper
+  right, sweeps left through a broad left-hand corner and parks in the lower
+  centre. Heading comes from the curve tangent, so the car genuinely turns.
+- **Drift**: a temporary yaw offset (up to 17°) added on top of the tangent
+  while the curvature is high, with front-wheel steering into the bend, a
+  countersteer on the exit, body roll from lateral acceleration, wheel
+  rotation from distance travelled and a short tyre-smoke plume.
+- **Timing**: a velocity profile (ease in → cruise → ease out) is integrated
+  into a distance table, so there are no velocity discontinuities between the
+  approach, the turn and the drift.
+- **Departure**: ScrollTrigger scrub over a fixed scroll distance; the car
+  accelerates right with wheel rotation and nose lift, and reverses cleanly
+  when scrolling back up.
+- **Framing**: the field of view is derived from the canvas aspect so the
+  camera keeps the same distance from the parked car on every screen size; the
+  distance and height are then solved numerically.
+
+### Verified
+
+- Desktop composition, distant arrival, drift apex, parked state and scroll
+  departure captured frame by frame from the running page.
+- Narrow (phone width) layout re-framed and captured.
+- `prefers-reduced-motion` parks the car immediately with no movement.
+- Scroll departure advances and reverses with scroll position.
+- ~10.5k triangles, ~1.3 ms/frame under software rendering.
 
 ## Done
 - Project setup: Astro 7, Vue 3, MDX, sitemap, self-hosted Inter and Instrument Serif (latin subset, only the weights used), TypeScript strict.
@@ -19,6 +59,7 @@ Status: build passes (`npm run build`, 13 pages, sitemap). `npm run check` repor
 - Placeholder images (generated) in `src/assets/placeholders/` and `public/og-default.jpg`.
 - Docs: `docs/DEPLOYMENT.md`.
 - Git installed (2.56) at `%LOCALAPPDATA%\Programs\Git`. Not yet on PATH in existing shells.
+- Hero: 3D Camry arrival, drift and scroll departure (round 3).
 
 ## Not done
 - Visual review in a browser. The screenshot tool needs a visible desktop window, so layouts were only checked by HTTP status and HTML content. Please review at 375, 768 and 1280px.
@@ -29,6 +70,8 @@ Status: build passes (`npm run build`, 13 pages, sitemap). `npm run check` repor
 - `embed` on Play entries maps to a component through an explicit import in `src/pages/play/[slug].astro`. A registry did not work with Astro's hydration, so add new embeds there.
 - Mobile nav is a `<details>` element, so it ships no JavaScript.
 - Removed the `image.formats` setting because Astro 7 no longer accepts it. WebP is the default.
+- The 3D hero ships Three.js (~190 KB gzip) as a separate chunk. If that is too heavy, the previous 2D island (`HeroCar.vue`) is still in the repo to swap back in.
+- The Camry is a hand-built low-poly approximation, not a scanned or licensed asset.
 
 ## Placeholders to replace
 - Site domain (`astro.config.mjs`, `public/robots.txt`)

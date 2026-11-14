@@ -11,7 +11,7 @@ import beyondCars2 from '../assets/placeholders/beyond-cars-2.jpg';
 import beyondCars3 from '../assets/placeholders/beyond-cars-3.jpg';
 import beyondMotorcycles from '../assets/placeholders/beyond-motorcycles.jpg';
 import beyondWatches from '../assets/placeholders/beyond-watches.jpg';
-import HeroCar from '../components/islands/HeroCar.vue';
+import HeroCar3D from '../components/islands/HeroCar3D.vue';
 
 const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
 
@@ -36,9 +36,9 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
         <a class="btn hero-cta" href="/work">See the work</a>
       </div>
 
-      <figure class="hero-figure">
+      <figure class="hero-figure" aria-hidden="true">
         <div class="hero-visual">
-          <HeroCar client:load />
+          <HeroCar3D client:load />
         </div>
       </figure>
 
@@ -182,6 +182,8 @@ const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Car
 
 <style>
   .hero-band {
+    position: relative;
+    isolation: isolate;
     overflow: hidden;
     background: radial-gradient(
       ellipse 70% 80% at 50% 40%,
