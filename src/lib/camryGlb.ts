@@ -107,7 +107,9 @@ export async function loadCamryGlb(url: string): Promise<CamryRig> {
   // correct even if the model's wheels differ slightly in size.
   const wheelRadius = measureWheelRadius(wheelFL, 0.33);
 
-  // Measure the body bounds.
+  // Measure the body bounds from the root (which includes the wheels, giving
+  // an accurate ground-to-roof height). The length (X) is what the camera
+  // framing uses as the target width.
   const boundsBox = new THREE.Box3().setFromObject(root);
   const size = boundsBox.getSize(new THREE.Vector3());
   const bounds = {

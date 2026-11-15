@@ -49,6 +49,40 @@ no longer mounted; `src/pages/index.astro` renders `HeroCar3D.vue` instead.
 - Scroll departure advances and reverses with scroll position.
 - ~10.5k triangles, ~1.3 ms/frame under software rendering.
 
+## Latest changes (round 7) — Detailed Blender GLB vehicle
+
+Created a detailed 1986 Toyota Camry GLB model in Blender 5.3.
+
+### Files
+- `public/models/camry-vintage.glb` — Exported GLB model (104 KB, 27 meshes, ~3.1k triangles).
+- `public/models/camry-vintage.blend` — Editable Blender project (119 KB).
+- `src/lib/camryGlb.ts` — Updated adapter: bounds measured from root, shadow
+  texture imported from camry3d.ts.
+
+### Model features
+- Boxy three-box sedan silhouette with long flat hood and low trunk.
+- Dark metallic blue body with beveled edges and chrome trim.
+- Dark tinted glass (windshield, backlight, side windows).
+- Rectangular headlights with warm glow, black grille with TOYOTA badge.
+- Black front and rear bumpers with chrome strips.
+- 5-spoke alloy wheels with tire sidewalls.
+- Door handles, keyhole, mirrors, mudflaps, side marker.
+- Proper wheel arches with recessed liners.
+
+### Verified
+- GLB loads correctly through the adapter.
+- All required nodes present: chassis, frontLeftSteer, frontRightSteer, wheelFL, wheelFR, wheelRL, wheelRR.
+- Node positions match the coordinate system spec.
+- Materials: Paint, Glass, Chrome, BlackTrim, Grille, Headlight, TailRed, Alloy, Tire.
+- No lights or cameras in the GLB.
+- Animation (arrival, drift, parking, departure) verified with the GLB model.
+- `npm run check` → 0 errors/warnings/hints
+- `npm run build` → 13 pages
+
+### Note
+The GLB is NOT yet integrated into the homepage. The procedural model remains
+the default. Set `VEHICLE_MODEL_URL=/models/camry-vintage.glb` to test the GLB.
+
 ## Latest changes (round 6) — GLB vehicle workflow preparation
 
 Prepared the codebase to accept an external GLB vehicle model.
