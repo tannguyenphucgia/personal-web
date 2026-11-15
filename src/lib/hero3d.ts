@@ -16,7 +16,9 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   Color,
+  CylinderGeometry,
   DirectionalLight,
+  DoubleSide,
   EquirectangularReflectionMapping,
   HemisphereLight,
   MathUtils,
@@ -26,6 +28,7 @@ import {
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
+  ShaderMaterial,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -825,7 +828,118 @@ const refineMustangAppearance = (rig: CamryRig) => {
     rig.root.add(sprite);
   }
 
+  addHeadlightBeams(rig, headlightGlowTargets);
+
   rig.root.updateMatrixWorld(true);
+};
+
+const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
+  rig.root.updateMatrixWorld(true);
+
+  type BeamPoint = { x: number; y: number; z: number; score: number };
+  const candidates: BeamPoint[] = [];
+  const pushCandidate = (p: Vector3, score = p.x) => {
+    candidates.push({ x: p.x, y: p.y, z: p.z, score });
+  };
+
+  for (const mesh of headlightMeshes) {
+    const box = new Box3().setFromObject(mesh);
+    if (box.isEmpty()) continue;
+    // Convert to rig-local space for stable attachment
+    const min = rig.root.worldToLocal(box.min.clone());
+    const max = rig.root.worldToLocal(box.max.clone());
+    const cy = (min.y + max.y) / 2;
+    const cz = (min.z + max.z) / 2;
+    const spanZ = Math.abs(max.z - min.z);
+    const frontX = max.x; // +X is forward
+    // Ignore obviously irrelevant pieces far back/low
+    if (frontX < 1.2 || cy < 0.15 || cy > 1.2) continue;
+
+    if (spanZ > 0.6) {
+      // Single mesh spanning both headlights: place one beam per side.
+      const offset = Math.max(0.42, spanZ * 0.32);
+      pushCandidate(new Vector3(frontX + 0.01, cy, Math.max(min.z + 0.08, cz - offset)), frontX);
+      pushCandidate(new Vector3(frontX + 0.01, cy, Math.min(max.z - 0.08, cz + offset)), frontX);
+    } else {
+      pushCandidate(new Vector3(frontX + 0.01, cy, cz), frontX);
+    }
+  }
+
+  const pickSide = (side: 'left' | 'right') => {
+    const filtered = candidates.filter((c) => (side === 'left' ? c.z < -0.12 : c.z > 0.12));
+    if (!filtered.length) return null;
+    filtered.sort((a, b) => b.score - a.score || Math.abs(a.z) - Math.abs(b.z));
+    return filtered[0];
+  };
+
+  let left = pickSide('left');
+  let right = pickSide('right');
+
+  // Fallbacks near typical Mustang headlight positions if detection is ambiguous
+  if (!left) left = { x: 2.02, y: 0.66, z: -0.52, score: 2.02 };
+  if (!right) right = { x: 2.02, y: 0.66, z: 0.52, score: 2.02 };
+
+  const makeBeam = (origin: BeamPoint) => {
+    const length = 3.1;
+    const radiusNear = 0.085;
+    const radiusFar = 0.55;
+    // Cylinder axis is local +Y; open-ended tapered cone
+    const geo = new CylinderGeometry(radiusFar, radiusNear, length, 24, 1, true);
+    const mat = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: AdditiveBlending,
+      side: DoubleSide,
+      toneMapped: false,
+      uniforms: {
+        uColor: { value: new Color('#ffe3b0') },
+        uOpacity: { value: 0.11 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vPos;
+        void main() {
+          vUv = uv;
+          vPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        varying vec3 vPos;
+        void main() {
+          // vUv.y runs 0..1 along cylinder height in Three's CylinderGeometry
+          float t = clamp(vUv.y, 0.0, 1.0);
+          // Fade in slightly from lens, then attenuate toward far end
+          float along = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.35, 1.0, t));
+          // Soft radial feather using local x/z distance vs radius at this height
+          float radius = mix(${radiusNear.toFixed(3)}, ${radiusFar.toFixed(3)}, t);
+          float d = length(vPos.xz) / max(radius, 0.0001);
+          float edge = 1.0 - smoothstep(0.55, 1.0, d);
+          float core = 1.0 - smoothstep(0.0, 0.75, d);
+          float radial = edge * mix(0.55, 1.0, core);
+          float alpha = uOpacity * along * radial;
+          if (alpha < 0.002) discard;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `,
+    });
+
+    const beam = new Mesh(geo, mat);
+    // Point local +Y (cone axis, from near/base to far/top) along model forward (+X)
+    beam.rotation.z = -Math.PI / 2;
+    // Cylinder is centered at origin along Y; after rotation its axis lies on X.
+    // Place so near end starts just in front of the lens.
+    beam.position.set(origin.x + length / 2 + 0.02, origin.y, origin.z);
+    beam.renderOrder = 1;
+    rig.root.add(beam);
+  };
+
+  makeBeam(left);
+  makeBeam(right);
 };
 
 /* ------------------------------------------------------------------ *
