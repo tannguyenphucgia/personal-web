@@ -77,6 +77,7 @@ export interface HeroSceneOptions {
 export interface HeroSceneHandle {
   setArrival: (p: number) => void;
   setDeparture: (p: number) => void;
+  setPhase: (intro: number, phase1?: number) => void;
   state: () => Record<string, unknown>;
   dispose: () => void;
 }
@@ -151,6 +152,8 @@ const buildRoutePoints = (lateral: number): Vector3[] => {
 };
 
 const ENTRANCE_DURATION = 3.8;
+/** Introductory approach (Phase 0) before the existing entrance (Phase 1). */
+const INTRO_DURATION = 1.0;
 
 /** Path-parameter window where the car is sliding sideways through the corner. */
 const DRIFT = { start: 0.55, peak: 0.64, holdEnd: 0.73, end: 0.82 };
@@ -229,6 +232,7 @@ let entranceTl: gsap.core.Timeline | undefined;
 let departureTween: gsap.core.Tween | undefined;
 let envTarget: { dispose: () => void } | undefined;
 
+const introState = { value: 0 };
 const entranceState = { value: 0 };
 const departureState = { value: 0 };
 const settleState = { value: 0 };
@@ -238,6 +242,8 @@ let routeScale = 1;
 let curveLength = 1;
 let samples: Sample[] = [];
 let pathPoints: Vector3[] = [];
+let introSamples: Sample[] = [];
+let introCurveLength = 0;
 let exitDistance = 8;
 let smokePool: SmokeParticle[] = [];
 let smokeActive = false;
@@ -363,6 +369,113 @@ const sampleRoute = (u: number): Sample => {
     yaw: a.yaw + (b.yaw - a.yaw) * f,
     curvature: a.curvature + (b.curvature - a.curvature) * f,
   };
+};
+
+const sampleIntro = (u: number): Sample => {
+  if (!introSamples.length) return sampleRoute(0);
+  const clamped = MathUtils.clamp(u, 0, 1);
+  const x = clamped * (introSamples.length - 1);
+  const i = Math.floor(x);
+  const f = x - i;
+  const a = introSamples[i];
+  const b = introSamples[Math.min(i + 1, introSamples.length - 1)];
+  return {
+    x: a.x + (b.x - a.x) * f,
+    z: a.z + (b.z - a.z) * f,
+    yaw: a.yaw + (b.yaw - a.yaw) * f,
+    curvature: a.curvature + (b.curvature - a.curvature) * f,
+  };
+};
+
+const introDistanceFraction = (t: number) => {
+  // Smooth acceleration in, smooth arrival to match Phase 1's at-rest start.
+  const x = MathUtils.clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+};
+
+const buildIntroPath = () => {
+  introSamples = [];
+  introCurveLength = 0;
+  if (!camera || !rig || samples.length < 2) return;
+
+  const s0 = sampleRoute(0);
+  const p1 = new Vector3(s0.x, 0, s0.z);
+  const t1 = new Vector3(Math.cos(s0.yaw), 0, -Math.sin(s0.yaw)); // forward tangent
+  const inDir = t1.clone().negate(); // direction back along incoming path
+
+  // Place start fully outside the right edge (including headlight beam extent),
+  // deeper/farther so it appears smaller, with gentle curved approach.
+  let dist = 14;
+  let p0 = new Vector3();
+  let m0 = new Vector3();
+  const m1 = t1.clone().multiplyScalar(8); // arrive along original tangent
+  for (let iter = 0; iter < 10; iter++) {
+    p0.copy(p1).addScaledVector(inDir, dist).addScaledVector(new Vector3(1, 0, 0), dist * 0.95);
+    p0.z += dist * 0.18; // slightly farther/deeper for smaller apparent size
+    // Start heading generally toward the handoff point for consistent travel direction.
+    m0.copy(p1).sub(p0).multiplyScalar(0.55);
+    const startYaw = Math.atan2(-m0.z, m0.x);
+    const b = projectedBounds({ x: p0.x, z: p0.z, yaw: startYaw, curvature: 0 });
+    // Approximate forward headlight beam tip visibility.
+    const beamTip = new Vector3(
+      p0.x + Math.cos(startYaw) * (rig.bounds.length / 2 + 5.4),
+      0.66,
+      p0.z - Math.sin(startYaw) * (rig.bounds.length / 2 + 5.4),
+    ).project(camera);
+    // Ensure entire vehicle and forward headlight beams are outside right edge.
+    if (b.minX > 1.02 && beamTip.x > 1.02) break;
+    dist += 4;
+  }
+
+  const hermite = (t: number) => {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = -2 * t3 + 3 * t2;
+    const h11 = t3 - t2;
+    return new Vector3(
+      h00 * p0.x + h10 * m0.x + h01 * p1.x + h11 * m1.x,
+      0,
+      h00 * p0.z + h10 * m0.z + h01 * p1.z + h11 * m1.z,
+    );
+  };
+
+  const count = 240;
+  const pts: Vector3[] = [];
+  for (let i = 0; i <= count; i++) pts.push(hermite(i / count));
+  // Force exact handoff position.
+  pts[pts.length - 1].copy(p1);
+
+  // Arc length for continuous wheel rotation.
+  introCurveLength = 0;
+  for (let i = 1; i < pts.length; i++) introCurveLength += pts[i].distanceTo(pts[i - 1]);
+
+  for (let i = 0; i <= count; i++) {
+    const p = pts[i];
+    const pPrev = pts[Math.max(0, i - 1)];
+    const pNext = pts[Math.min(count, i + 1)];
+    const tx = pNext.x - pPrev.x;
+    const tz = pNext.z - pPrev.z;
+    const yaw = i === count ? s0.yaw : Math.atan2(-tz, tx);
+    // Approximate curvature from heading change over segment length.
+    const pPrev2 = pts[Math.max(0, i - 2)];
+    const pNext2 = pts[Math.min(count, i + 2)];
+    const yawPrev = Math.atan2(-(p.x - pPrev2.x ? p.z - pPrev2.z : tz), p.x - pPrev2.x || tx);
+    const yawNext = Math.atan2(-(pNext2.z - p.z || tz), pNext2.x - p.x || tx);
+    let dyaw = yawNext - yawPrev;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    const ds = Math.max(p.distanceTo(pPrev) + pNext.distanceTo(p), 1e-4);
+    const curvature = i === count ? s0.curvature : dyaw / ds;
+    introSamples.push({ x: p.x, z: p.z, yaw, curvature });
+  }
+  // Force exact handoff pose (position, heading, curvature) to match original route start.
+  const last = introSamples[introSamples.length - 1];
+  last.x = s0.x;
+  last.z = s0.z;
+  last.yaw = s0.yaw;
+  last.curvature = s0.curvature;
 };
 
 /* ------------------------------------------------------------------ *
@@ -627,12 +740,14 @@ const updateSmoke = (dt: number) => {
 const applyPose = () => {
   if (!rig || !camera) return;
 
+  const inIntro = !reducedMotion && introState.value < 1;
+  const iu = inIntro ? introDistanceFraction(introState.value) : 1;
   const entranceT = entranceState.value;
   const u = distanceFraction(entranceT);
-  const sample = sampleRoute(u);
+  const sample = inIntro ? sampleIntro(iu) : sampleRoute(u);
 
-  const envelope = driftEnvelope(u);
-  const counter = counterEnvelope(u);
+  const envelope = inIntro ? 0 : driftEnvelope(u);
+  const counter = inIntro ? 0 : counterEnvelope(u);
   const turnSign = sample.curvature >= 0 ? 1 : -1;
 
   // Oversteer: body yaws away from the travel direction, rear swings outward.
@@ -650,21 +765,25 @@ const applyPose = () => {
   const speed = MathUtils.lerp(0.6, 1.25, envelope);
   const lateral = sample.curvature * speed * speed;
   const roll = MathUtils.clamp(lateral * 3.4, -0.34, 0.34) * routeScale;
-  const settle = settleState.value;
+  const settle = inIntro ? 0 : settleState.value;
   // Nose dive while braking to a stop, nose lift under departure acceleration.
-  const braking = MathUtils.clamp((entranceState.value - 0.74) / 0.2, 0, 1);
+  const braking = inIntro ? 0 : MathUtils.clamp((entranceState.value - 0.74) / 0.2, 0, 1);
   const pitch = -0.045 * braking + 0.05 * departureState.value;
   rig.chassis.rotation.set(-roll, 0, pitch);
   rig.chassis.position.set(0, 0.34 - 0.05 * settle, 0);
 
   // Front wheels: steer into the bend, then countersteer to catch the slide.
   const steerFromCurve = Math.atan(WHEELBASE * sample.curvature) * routeScale;
-  const steer = steerFromCurve * (1 - envelope * 0.45) - MAX_COUNTERSTEER * counter * turnSign * routeScale;
+  const steer = inIntro
+    ? steerFromCurve
+    : steerFromCurve * (1 - envelope * 0.45) - MAX_COUNTERSTEER * counter * turnSign * routeScale;
   rig.frontLeftSteer.rotation.y = steer;
   rig.frontRightSteer.rotation.y = steer;
 
   // Wheels roll with travelled distance and stop as soon as the car parks.
-  const rollDistance = curveLength * u + exitDistance * departEased;
+  // Intro distance carries over continuously into Phase 1 (normal motion only).
+  const introRoll = reducedMotion ? 0 : inIntro ? introCurveLength * iu : introCurveLength;
+  const rollDistance = introRoll + curveLength * u + exitDistance * departEased;
   const wheelAngle = -rollDistance / rig.wheelRadius;
   for (const wheel of rig.wheelRollers) wheel.rotation.z = wheelAngle;
 
@@ -719,7 +838,7 @@ const frame = () => {
     firstRenderMarked = true;
     perfMark('hero:first-render');
   }
-  if (!firstMovementMarked && !reducedMotion && entranceState.value > 0.0015) {
+  if (!firstMovementMarked && !reducedMotion && (introState.value > 0.0015 || entranceState.value > 0.0015)) {
     firstMovementMarked = true;
     perfMark('hero:first-visible-movement');
     try {
@@ -1139,6 +1258,7 @@ const resize = () => {
   }
 
   frameCamera();
+  buildIntroPath();
   needsRender = true;
 };
 
@@ -1285,6 +1405,7 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
 
   if (reducedMotion) {
     // Parked immediately, no automatic movement at all.
+    introState.value = 1;
     entranceState.value = 1;
     settleState.value = 0;
     applyPose();
@@ -1297,11 +1418,14 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
           needsRender = true;
         },
       })
-      .to(entranceState, { value: 1, duration: ENTRANCE_DURATION, ease: 'none' }, 0)
+      // Phase 0: introductory approach to the original route start.
+      .to(introState, { value: 1, duration: INTRO_DURATION, ease: 'power2.inOut' }, 0)
+      // Phase 1: existing entrance route/timing/profile (unchanged).
+      .to(entranceState, { value: 1, duration: ENTRANCE_DURATION, ease: 'none' }, INTRO_DURATION)
       .to(
         settleState,
         { value: 0, duration: 1.05, ease: 'elastic.out(1, 0.42)' },
-        ENTRANCE_DURATION - 0.95,
+        INTRO_DURATION + ENTRANCE_DURATION - 0.95,
       );
     perfMark('hero:gsap-entrance-start');
 
@@ -1371,7 +1495,15 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
   return {
     setArrival(p: number) {
       entranceTl?.pause();
+      introState.value = 1;
       entranceState.value = MathUtils.clamp(p, 0, 1);
+      settleState.value = entranceState.value >= 1 ? 0 : 1;
+      needsRender = true;
+    },
+    setPhase(intro: number, phase1 = 0) {
+      entranceTl?.pause();
+      introState.value = MathUtils.clamp(intro, 0, 1);
+      entranceState.value = MathUtils.clamp(phase1, 0, 1);
       settleState.value = entranceState.value >= 1 ? 0 : 1;
       needsRender = true;
     },
@@ -1380,8 +1512,10 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
       needsRender = true;
     },
     state() {
+      const inIntro = !reducedMotion && introState.value < 1;
+      const iu = inIntro ? introDistanceFraction(introState.value) : 1;
       const u = distanceFraction(entranceState.value);
-      const s = sampleRoute(u);
+      const s = inIntro ? sampleIntro(iu) : sampleRoute(u);
       const ndc = camera
         ? (() => {
             const v = new Vector3(s.x, 0.7, s.z).project(camera);
@@ -1389,12 +1523,14 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
           })()
         : null;
       return {
+        phase: inIntro ? 'intro' : 'entrance',
+        intro: +introState.value.toFixed(4),
         u,
         world: { x: s.x, z: s.z },
         ndc,
         yawDeg: (s.yaw * 180) / Math.PI,
         curvature: s.curvature,
-        drift: driftEnvelope(u),
+        drift: inIntro ? 0 : driftEnvelope(u),
         steerDeg: (Math.atan(WHEELBASE * s.curvature) * 180) / Math.PI,
         camera: camera ? { y: camera.position.y, z: camera.position.z, fov: camera.fov } : null,
         exitDistance,
@@ -1411,7 +1547,15 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
 const debugApi = {
   setArrival(p: number) {
     entranceTl?.pause();
+    introState.value = 1;
     entranceState.value = MathUtils.clamp(p, 0, 1);
+    settleState.value = entranceState.value >= 1 ? 0 : 1;
+    needsRender = true;
+  },
+  setPhase(intro: number, phase1 = 0) {
+    entranceTl?.pause();
+    introState.value = MathUtils.clamp(intro, 0, 1);
+    entranceState.value = MathUtils.clamp(phase1, 0, 1);
     settleState.value = entranceState.value >= 1 ? 0 : 1;
     needsRender = true;
   },
@@ -1540,8 +1684,10 @@ const debugApi = {
     return canvasEl?.toDataURL('image/png') ?? '';
   },
   state() {
+    const inIntro = !reducedMotion && introState.value < 1;
+    const iu = inIntro ? introDistanceFraction(introState.value) : 1;
     const u = distanceFraction(entranceState.value);
-    const s = sampleRoute(u);
+    const s = inIntro ? sampleIntro(iu) : sampleRoute(u);
     const ndc = camera
       ? (() => {
           const v = new Vector3(s.x, 0.7, s.z).project(camera);
@@ -1549,12 +1695,14 @@ const debugApi = {
         })()
       : null;
     return {
+      phase: inIntro ? 'intro' : 'entrance',
+      intro: +introState.value.toFixed(4),
       u,
       world: { x: s.x, z: s.z },
       ndc,
       yawDeg: (s.yaw * 180) / Math.PI,
       curvature: s.curvature,
-      drift: driftEnvelope(u),
+      drift: inIntro ? 0 : driftEnvelope(u),
       steerDeg: (Math.atan(WHEELBASE * s.curvature) * 180) / Math.PI,
       camera: camera ? { y: camera.position.y, z: camera.position.z, fov: camera.fov } : null,
       exitDistance,
