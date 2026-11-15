@@ -165,7 +165,7 @@ function createHeadlightTexture(): CanvasTexture {
   return texture;
 }
 
-function createShadowTexture(): CanvasTexture {
+export function createShadowTexture(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 128;

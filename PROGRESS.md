@@ -49,6 +49,40 @@ no longer mounted; `src/pages/index.astro` renders `HeroCar3D.vue` instead.
 - Scroll departure advances and reverses with scroll position.
 - ~10.5k triangles, ~1.3 ms/frame under software rendering.
 
+## Latest changes (round 6) — GLB vehicle workflow preparation
+
+Prepared the codebase to accept an external GLB vehicle model.
+
+### Architecture
+- Blender creates and refines the vehicle → exports a GLB.
+- Three.js loads the GLB via `src/lib/camryGlb.ts`.
+- GSAP continues controlling the existing driving route, drifting, and scroll departure.
+
+### Files
+- `src/lib/camryGlb.ts` — GLB loading adapter using Three.js `GLTFLoader`.
+  Loads a GLB, adapts it to the `CamryRig` contract, falls back to the
+  procedural model on failure.
+- `docs/VEHICLE_MODEL_SPEC.md` — Blender-to-Three.js vehicle model specification.
+  Defines coordinate system, scale, required node names, hierarchy, animation
+  contract, materials, Blender export settings, and testing procedure.
+- `src/lib/hero3d.ts` — updated to use `loadVehicle()` async loader.
+- `src/components/islands/HeroCar3D.vue` — updated to await `createHeroScene()`.
+
+### Required node names (for Blender)
+- `chassis` — suspended body group, pivot at roll/pitch centre (Y ≈ 0.34)
+- `frontLeftSteer` / `frontRightSteer` — steering pivots (rotate on Y)
+- `wheelFL` / `wheelFR` / `wheelRL` / `wheelRR` — rolling groups (rotate on Z)
+
+### Blender status
+- Blender 5.3.0 is installed and accessible at:
+  `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
+
+### Verified
+- `npm run check` → 0 errors/warnings/hints
+- `npm run build` → 13 pages
+- Procedural model remains the default (no GLB exists yet)
+- Animation unchanged
+
 ## Latest changes (round 5) — Camry geometry refinement
 
 The procedural Camry was rebuilt to match the first-generation V10 sedan

@@ -21,7 +21,7 @@ onMounted(async () => {
     const { createHeroScene, getDebugApi } = await import('../../lib/hero3d');
     if (disposed) return;
 
-    scene = createHeroScene({
+    scene = await createHeroScene({
       host: el,
       canvas,
       hero,

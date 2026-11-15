@@ -28,7 +28,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { createCamry1986Model } from './camry3d';
+import { loadVehicle } from './camryGlb';
+import type { CamryRig } from './camry3d';
 
 export interface HeroSceneOptions {
   host: HTMLElement;
@@ -186,7 +187,7 @@ const distanceFraction = (t: number) => {
 let renderer: WebGLRenderer | undefined;
 let scene: Scene | undefined;
 let camera: PerspectiveCamera | undefined;
-let rig: ReturnType<typeof createCamry1986Model> | undefined;
+let rig: CamryRig | undefined;
 let raf = 0;
 let lastFrameTime = 0;
 let lastSpawn = 0;
@@ -741,7 +742,7 @@ const onWindowResize = () => {
   });
 };
 
-export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null {
+export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroSceneHandle | null> {
   const { host, canvas, hero } = opts;
   hostEl = host;
   canvasEl = canvas;
@@ -805,7 +806,10 @@ export function createHeroScene(opts: HeroSceneOptions): HeroSceneHandle | null 
   fill.position.set(-4, 3, 10);
   scene.add(fill);
 
-  rig = createCamry1986Model();
+  // Load the vehicle. Defaults to the procedural model; a GLB can be supplied
+  // via the VEHICLE_MODEL_URL environment variable or the option below.
+  const modelUrl = (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL || null;
+  rig = await loadVehicle(modelUrl);
   scene.add(rig.root);
 
   setupSmoke(narrowLayout ? 14 : 26);
