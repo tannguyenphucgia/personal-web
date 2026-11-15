@@ -77,12 +77,16 @@ const DEG = Math.PI / 180;
  * the lower centre facing right in a three-quarter view.
  */
 const ROUTE_START_HEADING = -140 * DEG;
+const ROUTE_APPROACH_EXTENSION = 16.0; // extra initial straight distance for far-right entrance
 const ROUTE_STRAIGHT = 29.7;
 const ROUTE_TURN_RAMP = 6;
 const ROUTE_TURN_HOLD = 8;
 const ROUTE_TURN_EASE = 6;
 const ROUTE_CURVATURE = 0.137;
 const ROUTE_FINAL = 3.6;
+// Small correction: reduce final parked yaw so departure (+X) feels aligned
+// while preserving a three-quarter view.
+const PARKED_YAW_CORRECTION = MathUtils.degToRad(8);
 
 /** Camera framing constants shared by the route and the projection solver. */
 const CAMERA_DISTANCE = 6.8;
@@ -91,7 +95,8 @@ const DESIGN_CONE = 0.738;
 
 const buildRoutePoints = (lateral: number): Vector3[] => {
   const STEP = 0.3;
-  const total = ROUTE_STRAIGHT + ROUTE_TURN_RAMP + ROUTE_TURN_HOLD + ROUTE_TURN_EASE + ROUTE_FINAL;
+  const straightTotal = ROUTE_APPROACH_EXTENSION + ROUTE_STRAIGHT;
+  const total = straightTotal + ROUTE_TURN_RAMP + ROUTE_TURN_HOLD + ROUTE_TURN_EASE + ROUTE_FINAL;
 
   const points: Vector3[] = [];
   let x = 0;
@@ -103,8 +108,8 @@ const buildRoutePoints = (lateral: number): Vector3[] => {
     points.push(new Vector3(x, 0, z));
 
     let k = 0;
-    if (s > ROUTE_STRAIGHT) {
-      const t = s - ROUTE_STRAIGHT;
+    if (s > straightTotal) {
+      const t = s - straightTotal;
       if (t < ROUTE_TURN_RAMP) k = ROUTE_CURVATURE * smoothstep(0, 1, t / ROUTE_TURN_RAMP);
       else if (t < ROUTE_TURN_RAMP + ROUTE_TURN_HOLD) k = ROUTE_CURVATURE;
       else if (t < ROUTE_TURN_RAMP + ROUTE_TURN_HOLD + ROUTE_TURN_EASE)
@@ -128,7 +133,7 @@ const buildRoutePoints = (lateral: number): Vector3[] => {
   return points;
 };
 
-const ENTRANCE_DURATION = 3.8;
+const ENTRANCE_DURATION = 4.4;
 
 /** Path-parameter window where the car is sliding sideways through the corner. */
 const DRIFT = { start: 0.55, peak: 0.64, holdEnd: 0.73, end: 0.82 };
@@ -432,7 +437,8 @@ const frameCamera = () => {
 
   const parked = sampleRoute(1);
   const start = sampleRoute(0);
-  const targetBottomNdc = narrowLayout ? -0.66 : -0.78;
+  // Slightly lower parked composition (screen-space) without altering ground height.
+  const targetBottomNdc = narrowLayout ? -0.69 : -0.815;
 
   let camZ = CAMERA_DISTANCE;
   let camY = 2.2;
@@ -519,6 +525,61 @@ const frameCamera = () => {
   const visibleHalfWidth = depth * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
   const halfExtent = rig.bounds.length / 2;
   exitDistance = visibleHalfWidth + halfExtent + 0.6;
+
+  // Nudge only the initial approach so the car enters from near the far-right
+  // edge while preserving parked position/composition and the existing turn/drift.
+  const adjustEntranceToRightEdge = () => {
+    if (!camera || !rig || pathPoints.length < 2) return;
+    const bounds = projectedBounds(sampleRoute(0));
+    const targetMaxX = 0.94; // ~3% from right edge in NDC
+    const deltaNdc = targetMaxX - bounds.maxX;
+    if (Math.abs(deltaNdc) < 0.005) return;
+    const startDepth = camY * Math.sin(pitch) + (camZ - sampleRoute(0).z) * Math.cos(pitch);
+    const worldPerNdc = startDepth * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const dx = deltaNdc * worldPerNdc;
+
+    // Apply weighted X shift: full at start, fades to zero before turn/apex so
+    // parked pose and drift/parking segments remain unchanged.
+    const n = pathPoints.length - 1;
+    for (let i = 0; i < pathPoints.length; i++) {
+      const pNorm = n > 0 ? i / n : 0;
+      const w = 1 - smoothstep(0.08, 0.45, pNorm);
+      pathPoints[i].x += dx * w;
+    }
+
+    const rebuildSamples = () => {
+      const curve = new CatmullRomCurve3(pathPoints, false, 'centripetal', 0.5);
+      curveLength = curve.getLength();
+      const count = 900;
+      samples = [];
+      const du = 0.002;
+      for (let i = 0; i <= count; i++) {
+        const u = i / count;
+        const p = curve.getPointAt(u);
+        const t = curve.getTangentAt(u);
+        const yaw = Math.atan2(-t.z, t.x);
+        const u2 = Math.min(1, u + du);
+        const t2 = curve.getTangentAt(u2);
+        let dyaw = Math.atan2(-t2.z, t2.x) - yaw;
+        while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+        while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+        const ds = Math.max(curveLength * du, 1e-4);
+        samples.push({ x: p.x, z: p.z, yaw, curvature: dyaw / ds });
+      }
+    };
+
+    rebuildSamples();
+  };
+
+  // A second pass helps if projection changes slightly after the first shift.
+  adjustEntranceToRightEdge();
+  adjustEntranceToRightEdge();
+
+  // Parked position remains the recentered end pose; keep departure exit correct.
+  const parked2 = sampleRoute(1);
+  const depth2 = camY * Math.sin(pitch) + (camZ - parked2.z) * Math.cos(pitch);
+  const visibleHalfWidth2 = depth2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+  exitDistance = visibleHalfWidth2 + halfExtent + 0.6;
 };
 
 /* ------------------------------------------------------------------ *
@@ -615,7 +676,10 @@ const applyPose = () => {
 
   // Oversteer: body yaws away from the travel direction, rear swings outward.
   const driftYaw = MAX_DRIFT_YAW * envelope * turnSign * routeScale;
-  const yaw = sample.yaw + driftYaw;
+  // Ease drift fully out before parking, then blend a small final orientation
+  // correction so the parked car aligns more naturally with rightward departure.
+  const parkAlign = smoothstep(0.84, 1.0, u);
+  const yaw = sample.yaw + driftYaw * (1 - parkAlign) + PARKED_YAW_CORRECTION * parkAlign;
 
   // Departure: additive rightward travel on top of the parked pose.
   const departEased = departureState.value * departureState.value;
@@ -1372,6 +1436,8 @@ const debugApi = {
       pctWidth: +((b.width / 2) * 100).toFixed(1),
       pctHeight: +((b.height / 2) * 100).toFixed(1),
       widthErrorPct: +((((b.width / 2) * cw) / targetWidthPx - 1) * 100).toFixed(2),
+      minX: +b.minX.toFixed(3),
+      maxX: +b.maxX.toFixed(3),
       minY: +b.minY.toFixed(3),
       maxY: +b.maxY.toFixed(3),
       targetWidthPx: Math.round(targetWidthPx),
@@ -1406,6 +1472,23 @@ const debugApi = {
   reframe() {
     resize();
     return debugApi.measure();
+  },
+  projectedBoundsAt(u = 0) {
+    const s = sampleRoute(MathUtils.clamp(u, 0, 1));
+    const b = projectedBounds(s);
+    return {
+      u,
+      world: { x: +s.x.toFixed(4), z: +s.z.toFixed(4) },
+      yawDeg: +((s.yaw * 180) / Math.PI).toFixed(3),
+      bounds: {
+        minX: +b.minX.toFixed(4),
+        maxX: +b.maxX.toFixed(4),
+        minY: +b.minY.toFixed(4),
+        maxY: +b.maxY.toFixed(4),
+        widthNdc: +b.width.toFixed(4),
+        heightNdc: +b.height.toFixed(4),
+      },
+    };
   },
   /**
    * Render the parked car from an arbitrary orbit angle (QA helper).
