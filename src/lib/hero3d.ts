@@ -77,7 +77,7 @@ const DEG = Math.PI / 180;
  * the lower centre facing right in a three-quarter view.
  */
 const ROUTE_START_HEADING = -140 * DEG;
-const ROUTE_APPROACH_EXTENSION = 16.0; // extra initial straight distance for far-right entrance
+const ROUTE_APPROACH_EXTENSION = 24.0; // extra initial straight distance so entrance begins off-screen right
 const ROUTE_STRAIGHT = 29.7;
 const ROUTE_TURN_RAMP = 6;
 const ROUTE_TURN_HOLD = 8;
@@ -133,7 +133,7 @@ const buildRoutePoints = (lateral: number): Vector3[] => {
   return points;
 };
 
-const ENTRANCE_DURATION = 4.4;
+const ENTRANCE_DURATION = 4.8;
 
 /** Path-parameter window where the car is sliding sideways through the corner. */
 const DRIFT = { start: 0.55, peak: 0.64, holdEnd: 0.73, end: 0.82 };
@@ -167,7 +167,7 @@ const counterEnvelope = (u: number) =>
 /** Normalised speed shape: ease in, cruise, ease out. Integrated into a distance table. */
 const buildDistanceTable = () => {
   const steps = 480;
-  const rampIn = 0.2;
+  const rampIn = 0.14; // reach cruise while still off-screen for continuous visible entry
   const rampOut = 0.24;
   const shape = (t: number) => {
     if (t < rampIn) return smoothstep(0, 1, t / rampIn);
@@ -526,27 +526,11 @@ const frameCamera = () => {
   const halfExtent = rig.bounds.length / 2;
   exitDistance = visibleHalfWidth + halfExtent + 0.6;
 
-  // Nudge only the initial approach so the car enters from near the far-right
-  // edge while preserving parked position/composition and the existing turn/drift.
-  const adjustEntranceToRightEdge = () => {
+  // Place the initial approach so the full vehicle (including headlight beams)
+  // starts outside the right viewport edge, while preserving parked position,
+  // camera framing, and the existing turn/drift/parking segments.
+  const alignEntranceOffscreenRight = () => {
     if (!camera || !rig || pathPoints.length < 2) return;
-    const bounds = projectedBounds(sampleRoute(0));
-    const targetMaxX = 0.94; // ~3% from right edge in NDC
-    const deltaNdc = targetMaxX - bounds.maxX;
-    if (Math.abs(deltaNdc) < 0.005) return;
-    const startDepth = camY * Math.sin(pitch) + (camZ - sampleRoute(0).z) * Math.cos(pitch);
-    const worldPerNdc = startDepth * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-    const dx = deltaNdc * worldPerNdc;
-
-    // Apply weighted X shift: full at start, fades to zero before turn/apex so
-    // parked pose and drift/parking segments remain unchanged.
-    const n = pathPoints.length - 1;
-    for (let i = 0; i < pathPoints.length; i++) {
-      const pNorm = n > 0 ? i / n : 0;
-      const w = 1 - smoothstep(0.08, 0.45, pNorm);
-      pathPoints[i].x += dx * w;
-    }
-
     const rebuildSamples = () => {
       const curve = new CatmullRomCurve3(pathPoints, false, 'centripetal', 0.5);
       curveLength = curve.getLength();
@@ -568,12 +552,32 @@ const frameCamera = () => {
       }
     };
 
-    rebuildSamples();
+    // Margin includes forward headlight beams (added after bounds measurement).
+    const targetMaxX = 1.32;
+    const startDepth = camY * Math.sin(pitch) + (camZ - sampleRoute(0).z) * Math.cos(pitch);
+    const worldPerNdc = startDepth * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const basePoints = pathPoints.map((p) => p.clone());
+    const n = basePoints.length - 1;
+    let totalDx = 0;
+
+    for (let pass = 0; pass < 4; pass++) {
+      const bounds = projectedBounds(sampleRoute(0));
+      const deltaNdc = targetMaxX - bounds.maxX;
+      if (Math.abs(deltaNdc) < 0.004) break;
+      totalDx += deltaNdc * worldPerNdc;
+      // Weighted shift from original path (non-cumulative total): full at start,
+      // fades to zero before turn/apex so drift/parking remain unchanged.
+      for (let i = 0; i < pathPoints.length; i++) {
+        const pNorm = n > 0 ? i / n : 0;
+        const w = 1 - smoothstep(0.06, 0.42, pNorm);
+        pathPoints[i].x = basePoints[i].x + totalDx * w;
+        pathPoints[i].z = basePoints[i].z;
+      }
+      rebuildSamples();
+    }
   };
 
-  // A second pass helps if projection changes slightly after the first shift.
-  adjustEntranceToRightEdge();
-  adjustEntranceToRightEdge();
+  alignEntranceOffscreenRight();
 
   // Parked position remains the recentered end pose; keep departure exit correct.
   const parked2 = sampleRoute(1);
@@ -679,13 +683,34 @@ const applyPose = () => {
   // Ease drift fully out before parking, then blend a small final orientation
   // correction so the parked car aligns more naturally with rightward departure.
   const parkAlign = smoothstep(0.84, 1.0, u);
-  const yaw = sample.yaw + driftYaw * (1 - parkAlign) + PARKED_YAW_CORRECTION * parkAlign;
+  const arrivalYaw = sample.yaw + driftYaw * (1 - parkAlign) + PARKED_YAW_CORRECTION * parkAlign;
 
-  // Departure: additive rightward travel on top of the parked pose.
-  const departEased = departureState.value * departureState.value;
-  const departX = exitDistance * departEased;
+  // Departure: scroll-controlled, reversible. Car straightens from parked yaw to
+  // face +X and follows a smooth curved path in its facing direction (no slide).
+  const departT = departureState.value;
+  const parkedSample = sampleRoute(1);
+  const parkedPoseYaw = parkedSample.yaw + PARKED_YAW_CORRECTION;
+  // Apply departure once parked (arrival is accelerated by scroll trigger when needed).
+  const departGate = smoothstep(0.985, 1.0, u);
+  const departActive = departT * departGate;
+  const departEased = departActive * departActive;
+  const departAlign = smoothstep(0, 0.45, departActive);
+  const dirBlend = Math.pow(departAlign, 0.75);
+  const departDirX = MathUtils.lerp(Math.cos(parkedPoseYaw), 1, dirBlend);
+  const departDirZ = MathUtils.lerp(-Math.sin(parkedPoseYaw), 0, dirBlend);
+  const departDirLen = Math.hypot(departDirX, departDirZ) || 1;
+  const departYaw = MathUtils.lerp(parkedPoseYaw, 0, departAlign);
+  const departDist = exitDistance * departEased;
+  const departX = departDist * (departDirX / departDirLen);
+  const departZ = departDist * (departDirZ / departDirLen);
 
-  rig.root.position.set(sample.x + departX, 0, sample.z);
+  // Blend from arrival pose to parked+departure as we reach park/depart.
+  const poseBlend = departGate;
+  const baseX = MathUtils.lerp(sample.x, parkedSample.x, poseBlend);
+  const baseZ = MathUtils.lerp(sample.z, parkedSample.z, poseBlend);
+  const yaw = MathUtils.lerp(arrivalYaw, departYaw, poseBlend);
+
+  rig.root.position.set(baseX + departX, 0, baseZ + departZ);
   rig.root.rotation.set(0, yaw, 0);
 
   // Suspension + body attitude.
@@ -700,13 +725,17 @@ const applyPose = () => {
   rig.chassis.position.set(0, 0.34 - 0.05 * settle, 0);
 
   // Front wheels: steer into the bend, then countersteer to catch the slide.
+  // Return steering to neutral as the car parks/departs.
   const steerFromCurve = Math.atan(WHEELBASE * sample.curvature) * routeScale;
-  const steer = steerFromCurve * (1 - envelope * 0.45) - MAX_COUNTERSTEER * counter * turnSign * routeScale;
+  const steerArrival = steerFromCurve * (1 - envelope * 0.45) - MAX_COUNTERSTEER * counter * turnSign * routeScale;
+  const steer = steerArrival * (1 - smoothstep(0.82, 1.0, u)) * (1 - smoothstep(0, 0.2, departActive));
   rig.frontLeftSteer.rotation.y = steer;
   rig.frontRightSteer.rotation.y = steer;
 
-  // Wheels roll with travelled distance and stop as soon as the car parks.
-  const rollDistance = curveLength * u + exitDistance * departEased;
+  // Wheels roll with travelled distance; stop at park, resume smoothly on departure.
+  const arrivalRoll = curveLength * Math.min(u, 1);
+  const departureRoll = departDist;
+  const rollDistance = arrivalRoll + departureRoll;
   const wheelAngle = -rollDistance / rig.wheelRadius;
   for (const wheel of rig.wheelRollers) wheel.rotation.z = wheelAngle;
 
