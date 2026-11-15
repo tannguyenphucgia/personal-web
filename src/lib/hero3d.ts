@@ -880,11 +880,13 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
   if (!right) right = { x: 2.02, y: 0.66, z: 0.52, score: 2.02 };
 
   const makeBeam = (origin: BeamPoint) => {
-    const length = 3.1;
-    const radiusNear = 0.085;
-    const radiusFar = 0.55;
-    // Cylinder axis is local +Y; open-ended tapered cone
-    const geo = new CylinderGeometry(radiusFar, radiusNear, length, 24, 1, true);
+    const length = 3.2;
+    const radiusNear = 0.09;
+    const radiusFar = 0.62;
+    // Cylinder axis is local +Y. Use radiusTop=near, radiusBottom=far so that
+    // after rotating local -Y -> model forward (+X), the narrow end sits at the
+    // lens and the beam widens with distance.
+    const geo = new CylinderGeometry(radiusNear, radiusFar, length, 28, 1, true);
     const mat = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -894,7 +896,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
       toneMapped: false,
       uniforms: {
         uColor: { value: new Color('#ffe3b0') },
-        uOpacity: { value: 0.11 },
+        uOpacity: { value: 0.22 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -911,28 +913,28 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
         varying vec2 vUv;
         varying vec3 vPos;
         void main() {
-          // vUv.y runs 0..1 along cylinder height in Three's CylinderGeometry
-          float t = clamp(vUv.y, 0.0, 1.0);
-          // Fade in slightly from lens, then attenuate toward far end
-          float along = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.35, 1.0, t));
+          // vUv.y: 0 at bottom (-Y local, forward after rotation), 1 at top (+Y, lens end)
+          float t = 1.0 - clamp(vUv.y, 0.0, 1.0); // 0 at lens, 1 at far end
+          // Fade in gently from lens, then attenuate toward far end
+          float along = smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.45, 1.0, t));
           // Soft radial feather using local x/z distance vs radius at this height
           float radius = mix(${radiusNear.toFixed(3)}, ${radiusFar.toFixed(3)}, t);
           float d = length(vPos.xz) / max(radius, 0.0001);
-          float edge = 1.0 - smoothstep(0.55, 1.0, d);
-          float core = 1.0 - smoothstep(0.0, 0.75, d);
-          float radial = edge * mix(0.55, 1.0, core);
+          float edge = 1.0 - smoothstep(0.6, 1.0, d);
+          float core = 1.0 - smoothstep(0.0, 0.7, d);
+          float radial = edge * mix(0.45, 1.0, core);
           float alpha = uOpacity * along * radial;
-          if (alpha < 0.002) discard;
+          if (alpha < 0.0015) discard;
           gl_FragColor = vec4(uColor, alpha);
         }
       `,
     });
 
     const beam = new Mesh(geo, mat);
-    // Point local +Y (cone axis, from near/base to far/top) along model forward (+X)
-    beam.rotation.z = -Math.PI / 2;
-    // Cylinder is centered at origin along Y; after rotation its axis lies on X.
-    // Place so near end starts just in front of the lens.
+    // Rotate so local -Y points along model forward (+X): local -Y -> +X.
+    beam.rotation.z = Math.PI / 2;
+    // After rotation, cylinder center offset along axis maps: local (0,-length/2,0) -> (+length/2,0,0).
+    // Place so the narrow (lens) end starts just in front of the headlight.
     beam.position.set(origin.x + length / 2 + 0.02, origin.y, origin.z);
     beam.renderOrder = 1;
     rig.root.add(beam);
