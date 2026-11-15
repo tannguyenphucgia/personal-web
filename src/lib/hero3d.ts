@@ -10,7 +10,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ACESFilmicToneMapping,
+  AdditiveBlending,
   AmbientLight,
+  Box3,
   CanvasTexture,
   CatmullRomCurve3,
   Color,
@@ -18,6 +20,9 @@ import {
   EquirectangularReflectionMapping,
   HemisphereLight,
   MathUtils,
+  Mesh,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
@@ -256,27 +261,29 @@ const makeEnvTexture = () => {
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    // Subtle studio gradient: dark navy base with restrained highlights so
+    // reflections read on paint/glass without a visible background change.
     const sky = ctx.createLinearGradient(0, 0, 0, 128);
-    sky.addColorStop(0, '#c2d4f2');
-    sky.addColorStop(0.34, '#6b87bb');
-    sky.addColorStop(0.5, '#2c3f66');
-    sky.addColorStop(0.72, '#16233f');
-    sky.addColorStop(1, '#070b14');
+    sky.addColorStop(0, '#6f89b8');
+    sky.addColorStop(0.28, '#385074');
+    sky.addColorStop(0.5, '#18263f');
+    sky.addColorStop(0.72, '#0d1628');
+    sky.addColorStop(1, '#050913');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 256, 128);
 
-    // Soft key light for a metallic highlight along the roof line
-    const key = ctx.createRadialGradient(58, 20, 4, 58, 20, 74);
-    key.addColorStop(0, 'rgba(255,255,255,1)');
-    key.addColorStop(0.32, 'rgba(226,238,255,0.5)');
-    key.addColorStop(1, 'rgba(214,229,255,0)');
+    // Soft key reflection band
+    const key = ctx.createRadialGradient(68, 26, 6, 68, 26, 78);
+    key.addColorStop(0, 'rgba(245,250,255,0.55)');
+    key.addColorStop(0.35, 'rgba(190,214,255,0.18)');
+    key.addColorStop(1, 'rgba(190,214,255,0)');
     ctx.fillStyle = key;
     ctx.fillRect(0, 0, 256, 128);
 
-    // Cool rim light opposite the key
-    const rim = ctx.createRadialGradient(212, 40, 4, 212, 40, 62);
-    rim.addColorStop(0, 'rgba(168,202,255,0.75)');
-    rim.addColorStop(1, 'rgba(150,190,255,0)');
+    // Cool rim reflection
+    const rim = ctx.createRadialGradient(206, 44, 4, 206, 44, 58);
+    rim.addColorStop(0, 'rgba(150,196,255,0.28)');
+    rim.addColorStop(1, 'rgba(150,196,255,0)');
     ctx.fillStyle = rim;
     ctx.fillRect(0, 0, 256, 128);
   }
@@ -673,6 +680,155 @@ const frame = () => {
 };
 
 /* ------------------------------------------------------------------ *
+ *  Mustang appearance refinement (GLB-only, runtime)
+ * ------------------------------------------------------------------ */
+
+const isPaintMaterialName = (name: string) =>
+  /^(Color_04(\.001)?|Paint)$/i.test(name) || /body.?paint/i.test(name);
+
+const isGlassMaterialName = (name: string) => /glass|window|windshield/i.test(name);
+
+const isHeadlightMaterialName = (name: string) =>
+  /head[\s_-]?lig|head[\s_-]?light|front[\s_-]?light/i.test(name);
+
+const isWarmHeadlightAccentName = (name: string) =>
+  /material\.005|textur01/i.test(name);
+
+const makeHeadlightGlowTexture = () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,244,220,0.55)');
+    g.addColorStop(0.35, 'rgba(255,214,150,0.22)');
+    g.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+};
+
+const refineMustangAppearance = (rig: CamryRig) => {
+  const headlightGlowTex = makeHeadlightGlowTexture();
+  const headlightGlowTargets: Mesh[] = [];
+  const tunedMaterials = new Set<any>();
+
+  rig.root.traverse((obj) => {
+    if (!(obj instanceof Mesh)) return;
+    const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of materials) {
+      if (!mat) continue;
+      const name = (mat.name || '').trim();
+
+      if (!tunedMaterials.has(mat) && isPaintMaterialName(name)) {
+        tunedMaterials.add(mat);
+        if (mat instanceof MeshStandardMaterial || mat instanceof MeshPhysicalMaterial) {
+          // Deep metallic blue: preserve texture detail when present, but push
+          // toward a darker, less saturated car-paint response.
+          const base = mat.color.clone();
+          mat.color.setRGB(
+            Math.min(base.r, 0.06),
+            Math.min(base.g * 0.45, 0.16),
+            MathUtils.clamp(base.b * 0.42, 0.18, 0.34),
+          );
+          mat.metalness = Math.max(mat.metalness ?? 0, 0.78);
+          mat.roughness = MathUtils.clamp((mat.roughness ?? 0.4) + 0.18, 0.28, 0.42);
+          mat.envMapIntensity = 0.9;
+          if (mat instanceof MeshPhysicalMaterial) {
+            mat.clearcoat = Math.max(mat.clearcoat ?? 0, 0.35);
+            mat.clearcoatRoughness = MathUtils.clamp(mat.clearcoatRoughness ?? 0.2, 0.12, 0.3);
+          }
+          mat.needsUpdate = true;
+        }
+      }
+
+      if (!tunedMaterials.has(mat) && isGlassMaterialName(name)) {
+        tunedMaterials.add(mat);
+        if (mat instanceof MeshPhysicalMaterial) {
+          // Stable dark tinted automotive glass: glossy, subtly reflective,
+          // faintly transparent without expensive transmission sorting issues.
+          mat.color.setRGB(0.03, 0.05, 0.08);
+          mat.metalness = 0.0;
+          mat.roughness = 0.06;
+          mat.transmission = 0.0;
+          mat.thickness = 0.0;
+          mat.transparent = true;
+          mat.opacity = 0.38;
+          mat.envMapIntensity = 1.15;
+          mat.clearcoat = Math.max(mat.clearcoat ?? 0, 0.25);
+          mat.clearcoatRoughness = 0.08;
+          mat.depthWrite = false;
+          mat.needsUpdate = true;
+        } else if (mat instanceof MeshStandardMaterial) {
+          mat.color.setRGB(0.03, 0.05, 0.08);
+          mat.metalness = 0.0;
+          mat.roughness = 0.08;
+          mat.transparent = true;
+          mat.opacity = 0.4;
+          mat.envMapIntensity = 1.1;
+          mat.depthWrite = false;
+          mat.needsUpdate = true;
+        }
+      }
+
+      if (!tunedMaterials.has(mat) && isHeadlightMaterialName(name)) {
+        tunedMaterials.add(mat);
+        if (mat instanceof MeshStandardMaterial) {
+          // Warm halogen illumination; preserve lens textures where present.
+          mat.emissive.set('#ffcf87');
+          mat.emissiveIntensity = 1.35;
+          if (!mat.map) mat.color.set('#fff4de');
+          mat.needsUpdate = true;
+        }
+        headlightGlowTargets.push(obj);
+      } else if (!tunedMaterials.has(mat) && isWarmHeadlightAccentName(name)) {
+        tunedMaterials.add(mat);
+        if (mat instanceof MeshStandardMaterial) {
+          mat.emissive.set('#ffb347');
+          mat.emissiveIntensity = 0.9;
+          mat.needsUpdate = true;
+        }
+      }
+    }
+  });
+
+  // Subtle glow sprites around headlight lens meshes (lightweight, no bloom).
+  const seen = new Set<string>();
+  for (const mesh of headlightGlowTargets) {
+    const key = mesh.name || mesh.uuid;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const box = new Box3().setFromObject(mesh);
+    if (box.isEmpty()) continue;
+    const size = box.getSize(new Vector3());
+    // Skip very large non-lens meshes if any share material naming.
+    if (Math.max(size.x, size.y, size.z) > 0.9) continue;
+    const center = box.getCenter(new Vector3());
+    const spriteMat = new SpriteMaterial({
+      map: headlightGlowTex,
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      color: new Color('#ffd9a8'),
+    });
+    const sprite = new Sprite(spriteMat);
+    sprite.position.copy(rig.root.worldToLocal(center.clone()));
+    // Place glow slightly in front of lens (+X is forward in model space).
+    sprite.position.x += 0.03;
+    const s = Math.max(size.y, size.z) * 2.2 || 0.18;
+    sprite.scale.set(s, s, 1);
+    rig.root.add(sprite);
+  }
+
+  rig.root.updateMatrixWorld(true);
+};
+
+/* ------------------------------------------------------------------ *
  *  Lifecycle
  * ------------------------------------------------------------------ */
 
@@ -775,13 +931,14 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
 
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.0;
 
   scene = new Scene();
   camera = new PerspectiveCamera(26, 1, 0.1, 400);
   scene.add(camera);
 
-  // Procedural light probe: no external HDR assets.
+  // Procedural light probe: no external HDR assets. Subtle studio environment
+  // for restrained reflections on paint/glass; background remains transparent.
   const pmrem = new PMREMGenerator(renderer);
   const envTexture = makeEnvTexture();
   const envRT = pmrem.fromEquirectangular(envTexture);
@@ -790,21 +947,23 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
   envTexture.dispose();
   pmrem.dispose();
 
-  scene.add(new AmbientLight(new Color('#3d5c94'), 1.05));
-  const hemi = new HemisphereLight(new Color('#a8c4f0'), new Color('#0b1220'), 1.25);
+  // Automotive studio lighting: soft ambient base, restrained key, gentle fill
+  // and a subtle rim to reveal contours without overexposing upper panels.
+  scene.add(new AmbientLight(new Color('#1b2744'), 0.35));
+  const hemi = new HemisphereLight(new Color('#7ea4e6'), new Color('#071024'), 0.55);
   scene.add(hemi);
 
-  const key = new DirectionalLight(new Color('#f2f6ff'), 2.6);
-  key.position.set(6, 9, 9);
+  const key = new DirectionalLight(new Color('#f6f8ff'), 1.35);
+  key.position.set(7, 10, 8);
   scene.add(key);
 
-  const rim = new DirectionalLight(new Color('#8fb8ff'), 2.1);
-  rim.position.set(-9, 5, -8);
-  scene.add(rim);
-
-  const fill = new DirectionalLight(new Color('#5a7fc0'), 1.05);
-  fill.position.set(-4, 3, 10);
+  const fill = new DirectionalLight(new Color('#6f93cf'), 0.55);
+  fill.position.set(-6, 4, 10);
   scene.add(fill);
+
+  const rim = new DirectionalLight(new Color('#9fc0ff'), 0.7);
+  rim.position.set(-8, 6, -7);
+  scene.add(rim);
 
   // Load the vehicle. The detailed Mustang GLB is the default; the procedural
   // model in camry3d.ts is strictly a fallback if the GLB fails to load. The
@@ -814,6 +973,9 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
     (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL ||
     DEFAULT_VEHICLE_MODEL_URL;
   rig = await loadVehicle(modelUrl);
+  if (rig.root.userData.vehicle === 'mustang-glb') {
+    refineMustangAppearance(rig);
+  }
   scene.add(rig.root);
 
   setupSmoke(narrowLayout ? 14 : 26);
@@ -895,6 +1057,18 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
       scene?.remove(p.sprite);
     }
     smokePool = [];
+    // Dispose any refinement sprites/materials added to the GLB rig.
+    const disposedMaps = new Set<any>();
+    rig?.root.traverse((obj) => {
+      if (obj instanceof Sprite) {
+        const m = obj.material as SpriteMaterial;
+        if (m.map && !disposedMaps.has(m.map)) {
+          disposedMaps.add(m.map);
+          m.map.dispose();
+        }
+        m.dispose();
+      }
+    });
     rig?.dispose();
     envTarget?.dispose();
     renderer?.dispose();

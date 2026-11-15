@@ -84,6 +84,7 @@ export async function loadCamryGlb(url: string): Promise<CamryRig> {
 
   const root = gltf.scene;
   root.name = 'CamryGlbRoot';
+  root.userData.vehicle = 'mustang-glb';
 
   // Validate and grab the required nodes. The chassis and steering pivots
   // are required, but if they are missing we try to create a sensible fallback
