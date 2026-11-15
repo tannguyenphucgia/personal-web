@@ -21,9 +21,11 @@ const latestPlay = (await getCollection('play'))
   .slice(0, 3);
 
 const interests = ['Digital systems', 'Data & reporting', 'AI experiments', 'Cars', 'Motorcycles', 'Watches', 'Side projects'];
+const heroModelUrl = '/models/classic-mustang.glb';
 ---
 
 <BaseLayout title={site.name}>
+  <link slot="head" rel="preload" href={heroModelUrl} as="fetch" crossorigin="anonymous" />
   <section class="hero-band" aria-labelledby="hero-title" data-hero>
     <div class="container hero">
       <div class="hero-copy">

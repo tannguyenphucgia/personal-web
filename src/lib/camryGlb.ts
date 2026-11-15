@@ -72,6 +72,22 @@ function measureWheelRadius(group: THREE.Object3D, fallback: number): number {
   return Math.max(size.x, size.y) / 2 || fallback;
 }
 
+const perfMark = (name: string) => {
+  try {
+    performance.mark(name);
+  } catch {
+    /* ignore */
+  }
+};
+
+const perfMeasure = (name: string, start: string, end: string) => {
+  try {
+    performance.measure(name, start, end);
+  } catch {
+    /* ignore */
+  }
+};
+
 /**
  * Load a GLB vehicle and adapt it to the `CamryRig` contract.
  *
@@ -79,9 +95,15 @@ function measureWheelRadius(group: THREE.Object3D, fallback: number): number {
  * @returns    a CamryRig ready to be added to the scene and animated
  */
 export async function loadCamryGlb(url: string): Promise<CamryRig> {
+  perfMark('hero:glb-load-start');
+  // Start shadow-texture module load early so it's ready after GLB parse/adapt.
+  const shadowModulePromise = import('./camry3d');
   const loader = new GLTFLoader();
   const gltf = (await loader.loadAsync(url)) as GltfResult;
+  perfMark('hero:glb-load-end');
+  perfMeasure('hero:glb-load', 'hero:glb-load-start', 'hero:glb-load-end');
 
+  perfMark('hero:glb-parse-adapt-start');
   const root = gltf.scene;
   root.name = 'CamryGlbRoot';
   root.userData.vehicle = 'mustang-glb';
@@ -130,7 +152,7 @@ export async function loadCamryGlb(url: string): Promise<CamryRig> {
   };
 
   // A soft ground shadow plane, identical to the procedural one.
-  const { createShadowTexture } = await import('./camry3d');
+  const { createShadowTexture } = await shadowModulePromise;
   const shadowTex = createShadowTexture();
   const shadowMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
@@ -161,6 +183,10 @@ export async function loadCamryGlb(url: string): Promise<CamryRig> {
     shadowMat.dispose();
     shadowTex.dispose();
   };
+
+  perfMark('hero:glb-parse-adapt-end');
+  perfMeasure('hero:glb-parse-adapt', 'hero:glb-parse-adapt-start', 'hero:glb-parse-adapt-end');
+  perfMeasure('hero:vehicle-load-total', 'hero:glb-load-start', 'hero:glb-parse-adapt-end');
 
   return {
     root,

@@ -42,6 +42,28 @@ import {
 import { loadVehicle } from './camryGlb';
 import type { CamryRig } from './camry3d';
 
+const perfMark = (name: string) => {
+  try {
+    performance.mark(name);
+  } catch {
+    /* ignore */
+  }
+};
+
+const perfMeasure = (name: string, start: string, end: string) => {
+  try {
+    performance.measure(name, start, end);
+  } catch {
+    /* ignore */
+  }
+};
+
+try {
+  performance.mark('hero:hero3d-module-init');
+} catch {
+  /* ignore */
+}
+
 export interface HeroSceneOptions {
   host: HTMLElement;
   canvas: HTMLCanvasElement;
@@ -666,8 +688,16 @@ const tmpVec = new Vector3();
  *  Render loop
  * ------------------------------------------------------------------ */
 
+let firstRenderMarked = false;
+let firstMovementMarked = false;
+let firstFrameMarked = false;
+
 const frame = () => {
   raf = requestAnimationFrame(frame);
+  if (!firstFrameMarked) {
+    firstFrameMarked = true;
+    perfMark('hero:first-frame-callback');
+  }
   if (!renderer || !scene || !camera || disposed) return;
 
   const now = performance.now();
@@ -678,11 +708,26 @@ const frame = () => {
     updateSmoke(dt);
     needsRender = true;
   }
-  if (!needsRender) return;
+  if (!needsRender) {
+    return;
+  }
   needsRender = false;
 
   applyPose();
   renderer.render(scene, camera);
+  if (!firstRenderMarked) {
+    firstRenderMarked = true;
+    perfMark('hero:first-render');
+  }
+  if (!firstMovementMarked && !reducedMotion && entranceState.value > 0.0015) {
+    firstMovementMarked = true;
+    perfMark('hero:first-visible-movement');
+    try {
+      performance.measure('hero:nav-to-first-visible-movement', { start: 0, end: 'hero:first-visible-movement' });
+    } catch {
+      perfMeasure('hero:ready-to-first-visible-movement', 'hero:on-ready-called', 'hero:first-visible-movement');
+    }
+  }
 };
 
 /* ------------------------------------------------------------------ *
@@ -1115,9 +1160,22 @@ const onWindowResize = () => {
 };
 
 export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroSceneHandle | null> {
+  perfMark('hero:create-scene-start');
   const { host, canvas, hero } = opts;
   hostEl = host;
   canvasEl = canvas;
+  disposed = false;
+  needsRender = true;
+  firstRenderMarked = false;
+  firstMovementMarked = false;
+  firstFrameMarked = false;
+  lastFrameTime = 0;
+  lastSpawn = 0;
+  elapsed = 0;
+  smokeActive = false;
+  entranceState.value = 0;
+  departureState.value = 0;
+  settleState.value = 0;
 
 
   if (!host || !canvas || !hero) return null;
@@ -1125,6 +1183,16 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   updateBreakpoint();
 
+  // Start vehicle request/parse as early as possible and overlap with
+  // renderer/environment setup below. Fallback behavior is preserved.
+  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang.glb';
+  const modelUrl =
+    (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL ||
+    DEFAULT_VEHICLE_MODEL_URL;
+  perfMark('hero:vehicle-request-start');
+  const vehiclePromise = loadVehicle(modelUrl);
+
+  perfMark('hero:three-init-start');
   gsap.registerPlugin(ScrollTrigger);
 
   try {
@@ -1180,17 +1248,17 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
   const rim = new DirectionalLight(new Color('#9fc0ff'), 0.7);
   rim.position.set(-8, 6, -7);
   scene.add(rim);
+  perfMark('hero:three-init-end');
+  perfMeasure('hero:three-init', 'hero:three-init-start', 'hero:three-init-end');
 
-  // Load the vehicle. The detailed Mustang GLB is the default; the procedural
-  // model in camry3d.ts is strictly a fallback if the GLB fails to load. The
-  // URL can still be overridden with VEHICLE_MODEL_URL.
-  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang.glb';
-  const modelUrl =
-    (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL ||
-    DEFAULT_VEHICLE_MODEL_URL;
-  rig = await loadVehicle(modelUrl);
+  rig = await vehiclePromise;
+  perfMark('hero:vehicle-request-end');
+  perfMeasure('hero:vehicle-request', 'hero:vehicle-request-start', 'hero:vehicle-request-end');
   if (rig.root.userData.vehicle === 'mustang-glb') {
+    perfMark('hero:appearance-refine-start');
     refineMustangAppearance(rig);
+    perfMark('hero:appearance-refine-end');
+    perfMeasure('hero:appearance-refine', 'hero:appearance-refine-start', 'hero:appearance-refine-end');
   }
   scene.add(rig.root);
 
@@ -1198,7 +1266,11 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
 
   resize();
 
+  perfMark('hero:scene-created');
+  perfMeasure('hero:scene-setup', 'hero:create-scene-start', 'hero:scene-created');
+
   opts.onReady();
+  perfMark('hero:on-ready-called');
   resizeObserver = new ResizeObserver(() => {
     resize();
     ScrollTrigger.refresh();
@@ -1217,6 +1289,7 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
     settleState.value = 0;
     applyPose();
     needsRender = true;
+    perfMark('hero:reduced-motion-applied');
   } else {
     entranceTl = gsap
       .timeline({
@@ -1230,6 +1303,7 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
         { value: 0, duration: 1.05, ease: 'elastic.out(1, 0.42)' },
         ENTRANCE_DURATION - 0.95,
       );
+    perfMark('hero:gsap-entrance-start');
 
     departureTween = gsap.to(departureState, {
       value: 1,

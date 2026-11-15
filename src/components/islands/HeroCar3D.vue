@@ -10,7 +10,16 @@ const ready = ref(false);
 let scene: HeroSceneHandle | null = null;
 let disposed = false;
 
+const perfMark = (name: string) => {
+  try {
+    performance.mark(name);
+  } catch {
+    /* ignore */
+  }
+};
+
 onMounted(async () => {
+  perfMark('hero:vue-mounted');
   const el = host.value;
   const canvas = canvasEl.value;
   const hero = el?.closest<HTMLElement>('[data-hero]');
@@ -18,14 +27,18 @@ onMounted(async () => {
 
   try {
     // Three.js is fetched as its own chunk so the page never waits for it.
-    const { createHeroScene, getDebugApi } = await import('../../lib/hero3d');
+    perfMark('hero:hero3d-import-start');
+    const hero3d = await import('../../lib/hero3d');
+    perfMark('hero:hero3d-import-end');
     if (disposed) return;
+    const { createHeroScene, getDebugApi } = hero3d;
 
     scene = await createHeroScene({
       host: el,
       canvas,
       hero,
       onReady: () => {
+        perfMark('hero:on-ready-callback');
         ready.value = true;
       },
       onFallback: () => {
