@@ -49,6 +49,30 @@ no longer mounted; `src/pages/index.astro` renders `HeroCar3D.vue` instead.
 - Scroll departure advances and reverses with scroll position.
 - ~10.5k triangles, ~1.3 ms/frame under software rendering.
 
+## Latest changes (round 5) — Camry geometry refinement
+
+The procedural Camry was rebuilt to match the first-generation V10 sedan
+proportions from the supplied reference photos.
+
+### Geometry improvements
+- **Proportions**: length 4.62 → 4.45, width 1.62 → 1.69, height 1.44 → 1.375. Front overhang 1.00 → 0.79 m, rear overhang 0.94 → 1.14 m (the real V10 has a long rear deck). Wheelbase 2.58 → 2.52 m, matching the real car.
+- **Beltline**: raised from 0.87 to 0.99 m, giving a taller body side and a shorter greenhouse (0.42 m) — the look of an 80s Japanese sedan.
+- **Hood**: longer, flatter, with a defined front lip that slopes down toward the headlamps.
+- **Cabin**: upright windshield (~41°), flat roof, steeper C-pillar, separate front and rear door windows with a black B-pillar and a quarter divider.
+- **Wheel arches**: radius 0.36 → 0.40 m with a recessed liner (open tube + disc) so the wheels stay visible and the arches read as openings.
+- **Front and rear fascias**: grille, headlamps, amber markers, wrap-around tail lamps and bumpers repositioned to the corrected body.
+- **Materials untouched**: this task was geometry only.
+
+### Files
+- `src/lib/camry3d.ts` — full model rewrite.
+- `src/lib/hero3d.ts` — `WHEELBASE` updated 2.58 → 2.52 to track the new model (steering geometry stays consistent; the visible change is <0.5°).
+
+### Verified
+- Inspected from front, front 3/4, side and rear 3/4.
+- Wheels do not intersect the body at 19° of steering.
+- Animation (arrival, drift, parking, departure) re-tested end to end.
+- `npm run check` → 0 errors/warnings/hints; `npm run build` → 13 pages.
+
 ## Latest changes (round 4) — camera framing and responsive sizing
 
 The 3D scene looked correct in the embedded browser but too small in regular

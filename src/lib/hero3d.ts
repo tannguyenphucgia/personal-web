@@ -24,6 +24,7 @@ import {
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -121,7 +122,8 @@ const ENTRANCE_DURATION = 3.8;
 const DRIFT = { start: 0.55, peak: 0.64, holdEnd: 0.73, end: 0.82 };
 const MAX_DRIFT_YAW = MathUtils.degToRad(17);
 const MAX_COUNTERSTEER = MathUtils.degToRad(14);
-const WHEELBASE = 2.58;
+/** Wheelbase of the model (see camry3d.ts): front axle 1.435, rear axle -1.085. */
+const WHEELBASE = 2.52;
 
 interface Sample {
   x: number;
@@ -1006,6 +1008,54 @@ const debugApi = {
   reframe() {
     resize();
     return debugApi.measure();
+  },
+  /**
+   * Render the parked car from an arbitrary orbit angle (QA helper).
+   * azimuth 0 = in front of the car, 90 = off its nose, 180 = its left flank.
+   */
+  inspect(
+    azimuthDeg = 45,
+    elevationDeg = 12,
+    distance = 7.2,
+    width = 900,
+    height = 560,
+    target: [number, number, number] = [0, 0.62, 0],
+  ) {
+    if (!renderer || !scene || !camera) return '';
+    const az = (azimuthDeg * Math.PI) / 180;
+    const el = (elevationDeg * Math.PI) / 180;
+    const saved = {
+      pos: camera.position.clone(),
+      rot: camera.rotation.clone(),
+      fov: camera.fov,
+      aspect: camera.aspect,
+    };
+    const el2 = renderer.getSize(new Vector2());
+    const savedSize = { w: el2.x, h: el2.y };
+
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.fov = 32;
+    camera.updateProjectionMatrix();
+    camera.position.set(
+      target[0] + Math.cos(az) * distance * Math.cos(el),
+      target[1] + Math.sin(el) * distance,
+      target[2] + Math.sin(az) * distance * Math.cos(el),
+    );
+    camera.lookAt(target[0], target[1], target[2]);
+    camera.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+    const url = canvasEl?.toDataURL('image/png') ?? '';
+
+    camera.position.copy(saved.pos);
+    camera.rotation.copy(saved.rot);
+    camera.fov = saved.fov;
+    camera.aspect = saved.aspect;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    renderer.setSize(savedSize.w, savedSize.h, false);
+    needsRender = true;
+    return url;
   },
   capture(dt = 0) {
     if (!renderer || !scene || !camera) return '';

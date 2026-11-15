@@ -4,6 +4,7 @@ import {
   CanvasTexture,
   Color,
   CylinderGeometry,
+  CircleGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Group,
@@ -43,6 +44,41 @@ export interface CamryRig {
   /** Release every geometry, material and procedural texture */
   dispose: () => void;
 }
+
+/* ------------------------------------------------------------------ *
+ *  Proportions of a first generation (XV10) Toyota Camry sedan
+ * ------------------------------------------------------------------ */
+
+/** Overall length, bumper to bumper. */
+const LENGTH = 4.45;
+/** Body width, without mirrors. */
+const BODY_WIDTH = 1.69;
+const HALF_WIDTH = BODY_WIDTH / 2;
+/** Roof height above the ground. */
+const ROOF_Y = 1.375;
+/** Beltline: where the glasshouse meets the body sides. */
+const BELT_Y = 0.99;
+/** Bottom edge of the body sides (the rocker). */
+const ROCKER_Y = 0.3;
+/** Axle positions. The V10 has a short front overhang and a long rear one. */
+const FRONT_AXLE = 1.435;
+const REAR_AXLE = -1.085;
+/** Wheel and arch sizing. */
+const WHEEL_R = 0.33;
+const WHEEL_Z = 0.74;
+const ARCH_R = 0.4;
+/** Greenhouse and deck landmarks. */
+const COWL_X = 0.84;
+const ROOF_FRONT_X = 0.5;
+const ROOF_REAR_X = -0.7;
+const TRUNK_BASE_X = -1.03;
+const TRUNK_REAR_X = -2.19;
+const FRONT_X = LENGTH / 2;
+const REAR_X = -LENGTH / 2;
+/** Bumper boxes are 0.19 deep and sit flush with the body extremities. */
+const BUMPER_DEPTH = 0.19;
+const BUMPER_FRONT_X = FRONT_X - BUMPER_DEPTH / 2;
+const BUMPER_REAR_X = REAR_X + BUMPER_DEPTH / 2;
 
 const PAINT_COLOR = '#1a4c85';
 const PAINT_DARK_COLOR = '#10365f';
@@ -243,6 +279,16 @@ export function createCamry1986Model(): CamryRig {
     }),
   );
 
+  // Inner wheel arch liner: dark, matte, seen from every angle.
+  const linerMat = mat(
+    new MeshStandardMaterial({
+      color: new Color('#0a0e16'),
+      metalness: 0,
+      roughness: 1,
+      side: DoubleSide,
+    }),
+  );
+
   const chromeMat = mat(
     new MeshStandardMaterial({
       color: new Color(CHROME),
@@ -318,26 +364,38 @@ export function createCamry1986Model(): CamryRig {
     }),
   );
 
-  // ---------- Lower body: boxy three-box silhouette ----------
+  // ---------- 1. Lower body ----------
+  // Side profile in (X, Y), extruded across the width. The outline carries the
+  // hood, the beltline, the trunk lid, both wheel arches and the rocker.
   const bodyShape = new Shape();
-  bodyShape.moveTo(-2.12, 0.3);
-  bodyShape.lineTo(-1.62, 0.3);
-  bodyShape.absarc(-1.26, 0.3, 0.36, Math.PI, 0, true);
-  bodyShape.lineTo(0.96, 0.3);
-  bodyShape.absarc(1.32, 0.3, 0.36, Math.PI, 0, true);
-  bodyShape.lineTo(2.08, 0.28);
-  bodyShape.lineTo(2.16, 0.44);
-  bodyShape.lineTo(2.14, 0.76);
-  bodyShape.lineTo(0.95, 0.85);
-  bodyShape.lineTo(-1.12, 0.87);
-  bodyShape.lineTo(-2.12, 0.83);
-  bodyShape.lineTo(-2.16, 0.44);
+  bodyShape.moveTo(-2.16, ROCKER_Y); // rear lower corner
+  bodyShape.lineTo(REAR_X, 0.4); // rear bumper face
+  bodyShape.lineTo(REAR_X, 0.58);
+  bodyShape.lineTo(REAR_X + 0.02, 0.63);
+  bodyShape.lineTo(TRUNK_REAR_X, 0.945); // rear deck edge
+  bodyShape.lineTo(-1.6, 0.972); // trunk lid, very slightly domed
+  bodyShape.lineTo(TRUNK_BASE_X, BELT_Y); // base of the backlight
+  bodyShape.lineTo(COWL_X, BELT_Y); // beltline, straight and level
+  bodyShape.lineTo(1.6, 0.978); // long flat hood, tiny slope down
+  bodyShape.lineTo(2.02, 0.96);
+  bodyShape.lineTo(2.11, 0.94); // hood falls away toward the headlamps
+  bodyShape.lineTo(2.165, 0.912); // leading edge
+  bodyShape.lineTo(2.19, 0.86);
+  bodyShape.lineTo(2.19, 0.72); // vertical rectangular fascia
+  bodyShape.lineTo(2.20, 0.62);
+  bodyShape.lineTo(2.215, 0.44); // front bumper face
+  bodyShape.lineTo(2.16, 0.36);
+  bodyShape.lineTo(2.1, ROCKER_Y); // front lower corner
+  bodyShape.lineTo(FRONT_AXLE + ARCH_R, ROCKER_Y);
+  bodyShape.absarc(FRONT_AXLE, ROCKER_Y, ARCH_R, Math.PI, 0, true); // front arch
+  bodyShape.lineTo(REAR_AXLE + ARCH_R, ROCKER_Y); // rocker
+  bodyShape.absarc(REAR_AXLE, ROCKER_Y, ARCH_R, 0, Math.PI, false); // rear arch
+  bodyShape.lineTo(-2.16, ROCKER_Y);
   bodyShape.closePath();
 
-  const bodyWidth = 1.62;
   const lowerBodyGeo = geo(
     new ExtrudeGeometry(bodyShape, {
-      depth: bodyWidth,
+      depth: BODY_WIDTH,
       bevelEnabled: true,
       bevelSegments: 2,
       steps: 1,
@@ -345,70 +403,76 @@ export function createCamry1986Model(): CamryRig {
       bevelThickness: 0.035,
     }),
   );
-  lowerBodyGeo.translate(0, 0, -bodyWidth / 2);
+  lowerBodyGeo.translate(0, 0, -BODY_WIDTH / 2);
   body.add(new Mesh(lowerBodyGeo, paintMat));
 
-  // Wheel houses so nothing shows through the arch openings
-  const wellGeo = geo(new CylinderGeometry(0.35, 0.35, 0.34, 20));
-  wellGeo.rotateX(Math.PI / 2);
+  // Wheel houses: an open liner tube that fills the arch opening without
+  // hiding the wheel, closed off by a disc on the inboard side.
+  const wellTubeGeo = geo(new CylinderGeometry(0.42, 0.42, 0.3, 20, 1, true));
+  wellTubeGeo.rotateX(Math.PI / 2);
+  const wellDiscGeo = geo(new CircleGeometry(0.42, 20));
   for (const [wx, wz] of [
-    [1.32, -0.7],
-    [1.32, 0.7],
-    [-1.26, -0.7],
-    [-1.26, 0.7],
+    [FRONT_AXLE, -1],
+    [FRONT_AXLE, 1],
+    [REAR_AXLE, -1],
+    [REAR_AXLE, 1],
   ]) {
-    const well = new Mesh(wellGeo, underbodyMat);
-    well.position.set(wx, 0.34, wz);
-    body.add(well);
+    const liner = new Mesh(wellTubeGeo, linerMat);
+    liner.position.set(wx, 0.32, wz * 0.71);
+    body.add(liner);
+
+    const back = new Mesh(wellDiscGeo, linerMat);
+    back.position.set(wx, 0.32, wz * 0.56);
+    back.rotation.y = wz > 0 ? 0 : Math.PI;
+    body.add(back);
   }
 
-  const floorGeo = geo(new BoxGeometry(4.0, 0.08, 1.54));
+  const floorGeo = geo(new BoxGeometry(3.9, 0.08, 1.6));
   const floorMesh = new Mesh(floorGeo, underbodyMat);
-  floorMesh.position.set(0, 0.26, 0);
+  floorMesh.position.set(0, 0.27, 0);
   body.add(floorMesh);
 
-  // ---------- Hood creases, cowl and wipers ----------
-  const creaseGeo = geo(new BoxGeometry(1.1, 0.02, 0.035));
-  const seamGeo = geo(new BoxGeometry(1.1, 0.014, 0.014));
+  // ---------- 2. Hood creases, cowl and wipers ----------
+  const creaseGeo = geo(new BoxGeometry(1.0, 0.018, 0.035));
+  const seamGeo = geo(new BoxGeometry(1.0, 0.012, 0.012));
   for (const side of [-1, 1]) {
     const crease = new Mesh(creaseGeo, paintMat);
-    crease.position.set(1.52, 0.836, side * 0.44);
-    crease.rotation.z = -0.085;
+    crease.position.set(1.5, 0.966, side * 0.45);
+    crease.rotation.z = -0.037;
     body.add(crease);
   }
   const centerSeam = new Mesh(seamGeo, paintDarkMat);
-  centerSeam.position.set(1.52, 0.836, 0);
-  centerSeam.rotation.z = -0.085;
+  centerSeam.position.set(1.5, 0.966, 0);
+  centerSeam.rotation.z = -0.037;
   body.add(centerSeam);
 
-  const cowlGeo = geo(new BoxGeometry(0.15, 0.022, 1.42));
+  const cowlGeo = geo(new BoxGeometry(0.14, 0.022, 1.4));
   const cowlMesh = new Mesh(cowlGeo, blackTrimMat);
-  cowlMesh.position.set(0.92, 0.878, 0);
+  cowlMesh.position.set(0.87, 0.995, 0);
   body.add(cowlMesh);
 
   const wiperGeo = geo(new BoxGeometry(0.045, 0.02, 0.52));
-  for (const z of [-0.3, 0.24]) {
+  for (const z of [-0.28, 0.24]) {
     const wiper = new Mesh(wiperGeo, blackTrimMat);
-    wiper.position.set(0.87, 0.9, z);
+    wiper.position.set(0.83, 1.012, z);
     wiper.rotation.y = 0.16;
     body.add(wiper);
   }
 
-  // ---------- Greenhouse ----------
-  // Upright 1980s glasshouse: ~32 degree windscreen rake, flat roof.
+  // ---------- 3. Greenhouse ----------
   const CABIN_BEVEL = 0.018;
+  const CABIN_WIDTH = 1.5;
 
   const cabinShape = new Shape();
-  cabinShape.moveTo(-1.16, 0.85);
-  cabinShape.lineTo(0.9, 0.85);
-  cabinShape.lineTo(0.58, 1.36);
-  cabinShape.lineTo(-0.9, 1.36);
+  cabinShape.moveTo(TRUNK_BASE_X, BELT_Y); // base of the backlight
+  cabinShape.lineTo(COWL_X, BELT_Y); // cowl
+  cabinShape.lineTo(ROOF_FRONT_X, ROOF_Y); // top of the windscreen
+  cabinShape.lineTo(ROOF_REAR_X, ROOF_Y); // roof, flat
   cabinShape.closePath();
 
-  const cabinWidth = 1.38;
   const cabinGeo = geo(
     new ExtrudeGeometry(cabinShape, {
-      depth: cabinWidth,
+      depth: CABIN_WIDTH,
       bevelEnabled: true,
       bevelSegments: 2,
       steps: 1,
@@ -416,73 +480,90 @@ export function createCamry1986Model(): CamryRig {
       bevelThickness: 0.05,
     }),
   );
-  cabinGeo.translate(0, 0, -cabinWidth / 2);
+  cabinGeo.translate(0, 0, -CABIN_WIDTH / 2);
   body.add(new Mesh(cabinGeo, paintMat));
 
-  // Windscreen: raked ~32 degrees, normal pointing forward and up.
-  // The pane is pushed just clear of the bevelled paint so it never z-fights.
-  const windshieldGeo = geo(new PlaneGeometry(1.3, 0.64));
+  // Windscreen: 41 degrees of rake, normal pointing forward and up.
+  const windshieldGeo = geo(new PlaneGeometry(1.4, 0.54));
   const windshield = new Mesh(windshieldGeo, glassMat);
-  windshield.position.set(0.7655, 1.121, 0);
+  windshield.position.set(0.689, 1.2, 0);
   windshield.rotation.set(0, Math.PI / 2, 0);
-  windshield.rotateX(-0.56);
+  windshield.rotateX(-0.723);
   body.add(windshield);
 
-  // Backlight
-  const rearGlassGeo = geo(new PlaneGeometry(1.3, 0.61));
+  // Backlight: 40 degrees of rake, relatively upright.
+  const rearGlassGeo = geo(new PlaneGeometry(1.4, 0.53));
   const rearGlass = new Mesh(rearGlassGeo, glassMat);
-  rearGlass.position.set(-1.0567, 1.1187, 0);
+  rearGlass.position.set(-0.885, 1.1995, 0);
   rearGlass.rotation.set(0, -Math.PI / 2, 0);
-  rearGlass.rotateX(-0.471);
+  rearGlass.rotateX(-0.709);
   body.add(rearGlass);
 
-  // Side glass + chrome window surrounds + black pillars
-  const sideGlassShape = new Shape();
-  sideGlassShape.moveTo(-1.08, 0.89);
-  sideGlassShape.lineTo(0.84, 0.89);
-  sideGlassShape.lineTo(0.55, 1.32);
-  sideGlassShape.lineTo(-0.86, 1.32);
-  sideGlassShape.closePath();
-  const sideGlassGeo = geo(new ShapeGeometry(sideGlassShape));
+  // Side glass: a long front door window and a slightly shorter rear door
+  // window, so the two doors read separately.
+  const frontGlassShape = new Shape();
+  frontGlassShape.moveTo(0.78, 1.005);
+  frontGlassShape.lineTo(0.455, 1.345);
+  frontGlassShape.lineTo(0.06, 1.345);
+  frontGlassShape.lineTo(0.06, 1.005);
+  frontGlassShape.closePath();
+  const frontGlassGeo = geo(new ShapeGeometry(frontGlassShape));
+
+  const rearGlassShape = new Shape();
+  rearGlassShape.moveTo(-0.02, 1.005);
+  rearGlassShape.lineTo(-0.02, 1.345);
+  rearGlassShape.lineTo(-0.655, 1.345);
+  rearGlassShape.lineTo(-0.955, 1.005);
+  rearGlassShape.closePath();
+  const rearGlassSideGeo = geo(new ShapeGeometry(rearGlassShape));
+
+  const zCabin = CABIN_WIDTH / 2 + 0.055;
 
   for (const side of [-1, 1]) {
-    const zSide = side * (cabinWidth / 2 + 0.085);
+    const zSide = side * zCabin;
 
-    const sideGlass = new Mesh(sideGlassGeo, glassMat);
-    sideGlass.position.set(0, 0, zSide);
-    body.add(sideGlass);
+    const frontGlass = new Mesh(frontGlassGeo, glassMat);
+    frontGlass.position.set(0, 0, zSide);
+    body.add(frontGlass);
 
-    const topRail = new Mesh(geo(new BoxGeometry(1.5, 0.024, 0.02)), chromeMat);
-    topRail.position.set(-0.16, 1.335, zSide - side * 0.004);
+    const rearGlassSide = new Mesh(rearGlassSideGeo, glassMat);
+    rearGlassSide.position.set(0, 0, zSide);
+    body.add(rearGlassSide);
+
+    // Chrome drip rail along the roof edge
+    const topRail = new Mesh(geo(new BoxGeometry(1.22, 0.024, 0.02)), chromeMat);
+    topRail.position.set(-0.1, 1.35, zSide - side * 0.004);
     body.add(topRail);
 
-    const beltRail = new Mesh(geo(new BoxGeometry(1.98, 0.026, 0.022)), chromeMat);
-    beltRail.position.set(-0.12, 0.885, zSide - side * 0.004);
+    // Chrome beltline moulding at the base of the glass
+    const beltRail = new Mesh(geo(new BoxGeometry(1.9, 0.026, 0.022)), chromeMat);
+    beltRail.position.set(-0.08, 0.968, side * (HALF_WIDTH + 0.006));
     body.add(beltRail);
 
-    const aPillar = new Mesh(geo(new BoxGeometry(0.64, 0.024, 0.02)), chromeMat);
-    aPillar.position.set(0.74, 1.107, zSide - side * 0.004);
-    aPillar.rotation.z = -0.56;
+    // A-pillar and C-pillar chrome surrounds
+    const aPillar = new Mesh(geo(new BoxGeometry(0.52, 0.024, 0.02)), chromeMat);
+    aPillar.position.set(0.6175, 1.175, zSide - side * 0.004);
+    aPillar.rotation.z = -0.723;
     body.add(aPillar);
 
-    const cPillar = new Mesh(geo(new BoxGeometry(0.6, 0.024, 0.02)), chromeMat);
-    cPillar.position.set(-1.032, 1.107, zSide - side * 0.004);
-    cPillar.rotation.z = 0.47;
+    const cPillar = new Mesh(geo(new BoxGeometry(0.53, 0.024, 0.02)), chromeMat);
+    cPillar.position.set(-0.8275, 1.19, zSide - side * 0.004);
+    cPillar.rotation.z = 0.709;
     body.add(cPillar);
 
-    const bPillar = new Mesh(geo(new BoxGeometry(0.07, 0.46, 0.02)), blackTrimMat);
-    bPillar.position.set(-0.08, 1.107, zSide - side * 0.004);
-    bPillar.rotation.z = 0.02;
+    // Matte black B-pillar between the two door windows
+    const bPillar = new Mesh(geo(new BoxGeometry(0.085, 0.36, 0.02)), blackTrimMat);
+    bPillar.position.set(0.02, 1.175, zSide - side * 0.004);
     body.add(bPillar);
 
-    const quarterDivider = new Mesh(geo(new BoxGeometry(0.034, 0.44, 0.018)), blackTrimMat);
-    quarterDivider.position.set(-0.6, 1.107, zSide - side * 0.004);
-    quarterDivider.rotation.z = 0.06;
+    // Thin divider in front of the small fixed quarter light
+    const quarterDivider = new Mesh(geo(new BoxGeometry(0.03, 0.36, 0.018)), blackTrimMat);
+    quarterDivider.position.set(-0.775, 1.175, zSide - side * 0.004);
     body.add(quarterDivider);
 
-    // 1980s rectangular door mirror
+    // 1980s rectangular door mirror at the front of the front door
     const mirrorGroup = new Group();
-    mirrorGroup.position.set(0.72, 0.93, side * (bodyWidth / 2 + 0.01));
+    mirrorGroup.position.set(0.76, 1.0, side * (HALF_WIDTH + 0.01));
     const stalk = new Mesh(geo(new BoxGeometry(0.08, 0.042, 0.1)), blackTrimMat);
     stalk.position.set(0, 0, side * 0.03);
     const housing = new Mesh(geo(new BoxGeometry(0.12, 0.088, 0.16)), blackTrimMat);
@@ -491,145 +572,162 @@ export function createCamry1986Model(): CamryRig {
     body.add(mirrorGroup);
   }
 
-  // ---------- Side trim, handles, seams, mudflaps ----------
-  const zBodySide = bodyWidth / 2 + 0.04;
+  // ---------- 4. Side trim, door shut lines, handles, mudflaps ----------
+  const zBodySide = HALF_WIDTH + 0.04;
   for (const side of [-1, 1]) {
     const z = side * zBodySide;
 
-    const rubBlack = new Mesh(geo(new BoxGeometry(1.82, 0.05, 0.024)), blackTrimMat);
-    rubBlack.position.set(0.03, 0.505, z);
-    const rubChrome = new Mesh(geo(new BoxGeometry(1.82, 0.026, 0.028)), chromeMat);
-    rubChrome.position.set(0.03, 0.522, z);
+    // Black rub strip with a bright chrome strip above it, along the doors
+    const rubBlack = new Mesh(geo(new BoxGeometry(1.78, 0.05, 0.024)), blackTrimMat);
+    rubBlack.position.set(0.06, 0.6, z);
+    const rubChrome = new Mesh(geo(new BoxGeometry(1.78, 0.026, 0.028)), chromeMat);
+    rubChrome.position.set(0.06, 0.617, z);
     body.add(rubBlack, rubChrome);
 
-    const frontChrome = new Mesh(geo(new BoxGeometry(0.32, 0.026, 0.028)), chromeMat);
-    frontChrome.position.set(1.88, 0.508, z);
-    const frontBlack = new Mesh(geo(new BoxGeometry(0.32, 0.046, 0.024)), blackTrimMat);
-    frontBlack.position.set(1.88, 0.492, z);
+    // Front fender rub-strip segment
+    const frontChrome = new Mesh(geo(new BoxGeometry(0.3, 0.026, 0.028)), chromeMat);
+    frontChrome.position.set(1.85, 0.6, z);
+    const frontBlack = new Mesh(geo(new BoxGeometry(0.3, 0.046, 0.024)), blackTrimMat);
+    frontBlack.position.set(1.85, 0.584, z);
     body.add(frontChrome, frontBlack);
 
-    const rearChrome = new Mesh(geo(new BoxGeometry(0.44, 0.026, 0.028)), chromeMat);
-    rearChrome.position.set(-1.86, 0.508, z);
-    const rearBlack = new Mesh(geo(new BoxGeometry(0.44, 0.046, 0.024)), blackTrimMat);
-    rearBlack.position.set(-1.86, 0.492, z);
+    // Rear quarter rub-strip segment and side marker
+    const rearChrome = new Mesh(geo(new BoxGeometry(0.46, 0.026, 0.028)), chromeMat);
+    rearChrome.position.set(-1.86, 0.6, z);
+    const rearBlack = new Mesh(geo(new BoxGeometry(0.46, 0.046, 0.024)), blackTrimMat);
+    rearBlack.position.set(-1.86, 0.584, z);
     const sideMarker = new Mesh(geo(new BoxGeometry(0.11, 0.034, 0.026)), tailRedMat);
-    sideMarker.position.set(-1.88, 0.572, z);
+    sideMarker.position.set(-1.88, 0.664, z);
     body.add(rearChrome, rearBlack, sideMarker);
 
-    const rocker = new Mesh(geo(new BoxGeometry(1.78, 0.024, 0.024)), chromeMat);
-    rocker.position.set(0.03, 0.3, z);
+    // Chrome rocker moulding between the arches
+    const rocker = new Mesh(geo(new BoxGeometry(1.7, 0.024, 0.024)), chromeMat);
+    rocker.position.set(0.175, 0.305, z);
     body.add(rocker);
 
-    for (const seamX of [0.76, -0.08, -0.84]) {
-      const seam = new Mesh(geo(new BoxGeometry(0.014, 0.58, 0.018)), paintDarkMat);
-      seam.position.set(seamX, 0.56, z);
+    // Vertical door shut lines
+    for (const seamX of [0.92, -0.02, -0.74]) {
+      const seam = new Mesh(geo(new BoxGeometry(0.014, 0.62, 0.018)), paintDarkMat);
+      seam.position.set(seamX, 0.63, z);
       body.add(seam);
     }
 
-    for (const handleX of [0.12, -0.66]) {
+    // Chrome rectangular door handles, just behind the B-pillar of each door
+    for (const handleX of [0.28, -0.5]) {
       const recess = new Mesh(geo(new BoxGeometry(0.14, 0.05, 0.02)), blackTrimMat);
-      recess.position.set(handleX, 0.74, z);
+      recess.position.set(handleX, 0.87, z);
       const bar = new Mesh(geo(new BoxGeometry(0.15, 0.03, 0.03)), chromeMat);
-      bar.position.set(handleX, 0.748, z + side * 0.005);
+      bar.position.set(handleX, 0.878, z + side * 0.005);
       body.add(recess, bar);
     }
 
+    // Keyhole cylinder below the front door handle
     const keyhole = new Mesh(geo(new BoxGeometry(0.024, 0.024, 0.026)), chromeMat);
-    keyhole.position.set(0.12, 0.68, z + side * 0.004);
+    keyhole.position.set(0.28, 0.81, z + side * 0.004);
     body.add(keyhole);
 
+    // Black mudflaps behind each wheel
     const frontFlap = new Mesh(geo(new BoxGeometry(0.032, 0.2, 0.2)), blackTrimMat);
-    frontFlap.position.set(0.93, 0.21, side * 0.78);
+    frontFlap.position.set(1.01, 0.21, side * 0.76);
     const rearFlap = new Mesh(geo(new BoxGeometry(0.032, 0.21, 0.2)), blackTrimMat);
-    rearFlap.position.set(-1.64, 0.22, side * 0.78);
+    rearFlap.position.set(-1.47, 0.22, side * 0.76);
     body.add(frontFlap, rearFlap);
   }
 
-  // ---------- Front fascia ----------
-  const grilleMesh = new Mesh(geo(new BoxGeometry(0.05, 0.16, 0.78)), grilleMat);
-  grilleMesh.position.set(2.168, 0.64, 0);
+  // ---------- 5. Front fascia: slatted TOYOTA grille, rectangular headlamps ----------
+  // The lamps sit just proud of the vertical fascia panel.
+  const grilleMesh = new Mesh(geo(new BoxGeometry(0.05, 0.18, 0.8)), grilleMat);
+  grilleMesh.position.set(2.2, 0.775, 0);
   body.add(grilleMesh);
 
-  const grilleTop = new Mesh(geo(new BoxGeometry(0.06, 0.02, 0.8)), chromeMat);
-  grilleTop.position.set(2.172, 0.724, 0);
-  const grilleBottom = new Mesh(geo(new BoxGeometry(0.06, 0.018, 0.8)), chromeMat);
-  grilleBottom.position.set(2.172, 0.556, 0);
+  const grilleTop = new Mesh(geo(new BoxGeometry(0.06, 0.02, 0.82)), chromeMat);
+  grilleTop.position.set(2.2, 0.87, 0);
+  const grilleBottom = new Mesh(geo(new BoxGeometry(0.06, 0.018, 0.82)), chromeMat);
+  grilleBottom.position.set(2.2, 0.678, 0);
   body.add(grilleTop, grilleBottom);
 
   for (const side of [-1, 1]) {
-    const bezel = new Mesh(geo(new BoxGeometry(0.054, 0.17, 0.35)), chromeMat);
-    bezel.position.set(2.16, 0.64, side * 0.56);
-    const lamp = new Mesh(geo(new BoxGeometry(0.062, 0.15, 0.27)), headlightMat);
-    lamp.position.set(2.168, 0.64, side * 0.53);
-    const clearCorner = new Mesh(geo(new BoxGeometry(0.062, 0.15, 0.062)), clearLensMat);
-    clearCorner.position.set(2.164, 0.64, side * 0.695);
-    const amberCorner = new Mesh(geo(new BoxGeometry(0.13, 0.15, 0.07)), amberMat);
-    amberCorner.position.set(2.112, 0.64, side * 0.805);
-    body.add(bezel, lamp, clearCorner, amberCorner);
+    const bezel = new Mesh(geo(new BoxGeometry(0.052, 0.26, 0.33)), chromeMat);
+    bezel.position.set(2.196, 0.775, side * 0.55);
+    body.add(bezel);
+
+    const lamp = new Mesh(geo(new BoxGeometry(0.06, 0.235, 0.29)), headlightMat);
+    lamp.position.set(2.202, 0.775, side * 0.53);
+    body.add(lamp);
+
+    const clearCorner = new Mesh(geo(new BoxGeometry(0.06, 0.235, 0.06)), clearLensMat);
+    clearCorner.position.set(2.198, 0.775, side * 0.7);
+    body.add(clearCorner);
+
+    const amberCorner = new Mesh(geo(new BoxGeometry(0.13, 0.235, 0.07)), amberMat);
+    amberCorner.position.set(2.145, 0.775, side * 0.795);
+    body.add(amberCorner);
   }
 
+  // Matte black front bumper with a chrome top moulding and a lower valance.
+  // The bumper reaches down to the bevelled rocker line so no body corner
+  // pokes out below it.
   const frontBumper = new Group();
-  const fbMain = new Mesh(geo(new BoxGeometry(0.2, 0.18, 1.74)), blackTrimMat);
-  fbMain.position.set(2.22, 0.41, 0);
+  const fbMain = new Mesh(geo(new BoxGeometry(0.19, 0.34, 1.74)), blackTrimMat);
+  fbMain.position.set(BUMPER_FRONT_X, 0.435, 0);
   const fbChrome = new Mesh(geo(new BoxGeometry(0.18, 0.02, 1.75)), chromeMat);
-  fbChrome.position.set(2.222, 0.505, 0);
+  fbChrome.position.set(BUMPER_FRONT_X + 0.002, 0.602, 0);
   const fbValence = new Mesh(geo(new BoxGeometry(0.16, 0.1, 1.64)), blackTrimMat);
-  fbValence.position.set(2.15, 0.28, 0);
+  fbValence.position.set(2.11, 0.27, 0);
   frontBumper.add(fbMain, fbChrome, fbValence);
 
   for (const side of [-1, 1]) {
-    const fbSide = new Mesh(geo(new BoxGeometry(0.38, 0.18, 0.075)), blackTrimMat);
-    fbSide.position.set(2.04, 0.41, side * 0.845);
-    const fbSideChrome = new Mesh(geo(new BoxGeometry(0.38, 0.02, 0.079)), chromeMat);
-    fbSideChrome.position.set(2.04, 0.5, side * 0.845);
+    const fbSide = new Mesh(geo(new BoxGeometry(0.36, 0.32, 0.075)), blackTrimMat);
+    fbSide.position.set(2.0, 0.425, side * 0.835);
+    const fbSideChrome = new Mesh(geo(new BoxGeometry(0.36, 0.02, 0.079)), chromeMat);
+    fbSideChrome.position.set(2.0, 0.6, side * 0.835);
     const bumperSignal = new Mesh(geo(new BoxGeometry(0.032, 0.05, 0.16)), amberMat);
-    bumperSignal.position.set(2.228, 0.31, side * 0.54);
+    bumperSignal.position.set(2.216, 0.32, side * 0.54);
     frontBumper.add(fbSide, fbSideChrome, bumperSignal);
   }
   body.add(frontBumper);
 
-  // ---------- Rear fascia ----------
-  const rearGarnish = new Mesh(geo(new BoxGeometry(0.05, 0.17, 1.62)), blackTrimMat);
-  rearGarnish.position.set(-2.15, 0.65, 0);
+  // ---------- 6. Rear fascia: wrap-around tail lamps and bumper ----------
+  const rearGarnish = new Mesh(geo(new BoxGeometry(0.05, 0.19, 1.62)), blackTrimMat);
+  rearGarnish.position.set(-2.205, 0.8, 0);
   body.add(rearGarnish);
 
   for (const side of [-1, 1]) {
-    const tailRed = new Mesh(geo(new BoxGeometry(0.068, 0.1, 0.46)), tailRedMat);
-    tailRed.position.set(-2.16, 0.622, side * 0.56);
-    const tailAmber = new Mesh(geo(new BoxGeometry(0.115, 0.056, 0.48)), amberMat);
-    tailAmber.position.set(-2.132, 0.702, side * 0.57);
-    const tailReverse = new Mesh(geo(new BoxGeometry(0.068, 0.076, 0.14)), clearLensMat);
-    tailReverse.position.set(-2.16, 0.628, side * 0.25);
+    const tailRed = new Mesh(geo(new BoxGeometry(0.066, 0.11, 0.46)), tailRedMat);
+    tailRed.position.set(-2.212, 0.772, side * 0.56);
+    const tailAmber = new Mesh(geo(new BoxGeometry(0.11, 0.058, 0.48)), amberMat);
+    tailAmber.position.set(-2.185, 0.855, side * 0.57);
+    const tailReverse = new Mesh(geo(new BoxGeometry(0.066, 0.08, 0.14)), clearLensMat);
+    tailReverse.position.set(-2.212, 0.778, side * 0.25);
     body.add(tailRed, tailAmber, tailReverse);
   }
 
-  const rbMain = new Mesh(geo(new BoxGeometry(0.19, 0.18, 1.72)), blackTrimMat);
-  rbMain.position.set(-2.2, 0.41, 0);
+  const rbMain = new Mesh(geo(new BoxGeometry(0.19, 0.34, 1.72)), blackTrimMat);
+  rbMain.position.set(BUMPER_REAR_X, 0.435, 0);
   const rbChrome = new Mesh(geo(new BoxGeometry(0.18, 0.02, 1.73)), chromeMat);
-  rbChrome.position.set(-2.202, 0.505, 0);
+  rbChrome.position.set(BUMPER_REAR_X - 0.002, 0.602, 0);
   body.add(rbMain, rbChrome);
 
   for (const side of [-1, 1]) {
-    const rbSide = new Mesh(geo(new BoxGeometry(0.42, 0.18, 0.075)), blackTrimMat);
-    rbSide.position.set(-1.98, 0.41, side * 0.845);
-    const rbSideChrome = new Mesh(geo(new BoxGeometry(0.42, 0.02, 0.079)), chromeMat);
-    rbSideChrome.position.set(-1.98, 0.5, side * 0.845);
+    const rbSide = new Mesh(geo(new BoxGeometry(0.4, 0.32, 0.075)), blackTrimMat);
+    rbSide.position.set(-2.0, 0.425, side * 0.835);
+    const rbSideChrome = new Mesh(geo(new BoxGeometry(0.4, 0.02, 0.079)), chromeMat);
+    rbSideChrome.position.set(-2.0, 0.6, side * 0.835);
     body.add(rbSide, rbSideChrome);
   }
 
   const tailpipeGeo = geo(new CylinderGeometry(0.034, 0.034, 0.26, 12));
   tailpipeGeo.rotateZ(Math.PI / 2);
   const tailpipe = new Mesh(tailpipeGeo, chromeMat);
-  tailpipe.position.set(-2.18, 0.26, -0.52);
+  tailpipe.position.set(-2.19, 0.27, -0.52);
   body.add(tailpipe);
 
-  // ---------- Wheels ----------
-  const wheelRadius = 0.33;
+  // ---------- 7. Wheels ----------
   const tireWidth = 0.21;
 
-  const tireMainGeo = geo(new CylinderGeometry(wheelRadius, wheelRadius, tireWidth, 28));
+  const tireMainGeo = geo(new CylinderGeometry(WHEEL_R, WHEEL_R, tireWidth, 28));
   tireMainGeo.rotateX(Math.PI / 2);
-  const tireShoulderGeo = geo(new TorusGeometry(wheelRadius - 0.032, 0.035, 10, 28));
+  const tireShoulderGeo = geo(new TorusGeometry(WHEEL_R - 0.032, 0.035, 10, 28));
   const rimRadius = 0.215;
   const rimLipGeo = geo(new TorusGeometry(rimRadius, 0.022, 10, 24));
   const rimBarrelGeo = geo(new CylinderGeometry(rimRadius, rimRadius, tireWidth * 0.8, 24));
@@ -679,30 +777,30 @@ export function createCamry1986Model(): CamryRig {
   };
 
   const frontLeftSteer = new Group();
-  frontLeftSteer.position.set(1.32, wheelRadius, -0.78);
+  frontLeftSteer.position.set(FRONT_AXLE, WHEEL_R, -WHEEL_Z);
   const flRoller = buildWheel(-1);
   frontLeftSteer.add(flRoller);
   root.add(frontLeftSteer);
 
   const frontRightSteer = new Group();
-  frontRightSteer.position.set(1.32, wheelRadius, 0.78);
+  frontRightSteer.position.set(FRONT_AXLE, WHEEL_R, WHEEL_Z);
   const frRoller = buildWheel(1);
   frontRightSteer.add(frRoller);
   root.add(frontRightSteer);
 
   const rearLeft = new Group();
-  rearLeft.position.set(-1.26, wheelRadius, -0.78);
+  rearLeft.position.set(REAR_AXLE, WHEEL_R, -WHEEL_Z);
   const rlRoller = buildWheel(-1);
   rearLeft.add(rlRoller);
   root.add(rearLeft);
 
   const rearRight = new Group();
-  rearRight.position.set(-1.26, wheelRadius, 0.78);
+  rearRight.position.set(REAR_AXLE, WHEEL_R, WHEEL_Z);
   const rrRoller = buildWheel(1);
   rearRight.add(rrRoller);
   root.add(rearRight);
 
-  // ---------- Ground shadow + smoke anchors ----------
+  // ---------- 8. Ground shadow and smoke anchors ----------
   const shadowTex = tex(createShadowTexture());
   const shadowMat = mat(
     new MeshBasicMaterial({
@@ -712,7 +810,7 @@ export function createCamry1986Model(): CamryRig {
       depthWrite: false,
     }),
   );
-  const shadowGeo = geo(new PlaneGeometry(5.2, 2.4));
+  const shadowGeo = geo(new PlaneGeometry(5.0, 2.3));
   shadowGeo.rotateX(-Math.PI / 2);
   const groundShadow = new Mesh(shadowGeo, shadowMat);
   groundShadow.position.set(0, 0.014, 0);
@@ -720,11 +818,11 @@ export function createCamry1986Model(): CamryRig {
   root.add(groundShadow);
 
   const rearLeftSmokeAnchor = new Object3D();
-  rearLeftSmokeAnchor.position.set(-1.44, 0.14, -0.8);
+  rearLeftSmokeAnchor.position.set(REAR_AXLE - 0.18, 0.14, -WHEEL_Z + 0.02);
   root.add(rearLeftSmokeAnchor);
 
   const rearRightSmokeAnchor = new Object3D();
-  rearRightSmokeAnchor.position.set(-1.44, 0.14, 0.8);
+  rearRightSmokeAnchor.position.set(REAR_AXLE - 0.18, 0.14, WHEEL_Z - 0.02);
   root.add(rearRightSmokeAnchor);
 
   const dispose = () => {
@@ -742,8 +840,8 @@ export function createCamry1986Model(): CamryRig {
     groundShadow,
     rearLeftSmokeAnchor,
     rearRightSmokeAnchor,
-    wheelRadius,
-    bounds: { length: 4.62, width: 1.9, height: 1.44 },
+    wheelRadius: WHEEL_R,
+    bounds: { length: LENGTH, width: 1.92, height: ROOF_Y },
     dispose,
   };
 }
