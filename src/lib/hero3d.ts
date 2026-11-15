@@ -919,8 +919,8 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
             side: DoubleSide,
             toneMapped: false,
             uniforms: {
-              uColor: { value: new Color('#ffe8b8') },
-              uOpacity: { value: 0.42 },
+              uColor: { value: new Color('#fff0c9') },
+              uOpacity: { value: 0.62 },
             },
             vertexShader: `
               varying vec2 vUv;
@@ -940,13 +940,13 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
                 // vUv.y: 0 at bottom (-Y local, forward/far after rotation), 1 at top (+Y, lens end)
                 float t = 1.0 - clamp(vUv.y, 0.0, 1.0); // 0 at lens, 1 at far end
                 // Gentle fade-in from lens, gradual attenuation toward far end
-                float along = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.55, 1.0, t));
+                float along = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.6, 1.0, t));
                 // Soft radial feather using local x/z distance vs radius at this height
                 float radius = mix(${radiusNear.toFixed(3)}, ${radiusFar.toFixed(3)}, t);
                 float d = length(vPos.xz) / max(radius, 0.0001);
-                float edge = 1.0 - smoothstep(0.45, 1.0, d);
-                float core = 1.0 - smoothstep(0.0, 0.7, d);
-                float radial = edge * mix(0.55, 1.0, core);
+                float edge = 1.0 - smoothstep(0.4, 1.0, d);
+                float core = 1.0 - smoothstep(0.0, 0.75, d);
+                float radial = edge * mix(0.6, 1.0, core);
                 float alpha = uOpacity * along * radial;
                 if (alpha < 0.001) discard;
                 gl_FragColor = vec4(uColor, alpha);
