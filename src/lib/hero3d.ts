@@ -16,6 +16,7 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
@@ -23,12 +24,14 @@ import {
   HemisphereLight,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
   ShaderMaterial,
+  SphereGeometry,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -879,7 +882,15 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
   if (!left) left = { x: 2.02, y: 0.66, z: -0.52, score: 2.02 };
   if (!right) right = { x: 2.02, y: 0.66, z: 0.52, score: 2.02 };
 
-  const makeBeam = (origin: BeamPoint) => {
+  const debugEnabled =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('beamDebug') === '1' ||
+      (window as any).__HEADLIGHT_BEAM_DEBUG === true);
+
+  const debugInfo: any[] = [];
+  if (debugEnabled) (window as any).__headlightBeamDebugActive = true;
+
+  const makeBeam = (origin: BeamPoint, side: 'left' | 'right') => {
     const length = 3.2;
     const radiusNear = 0.09;
     const radiusFar = 0.62;
@@ -887,61 +898,113 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
     // after rotating local -Y -> model forward (+X), the narrow end sits at the
     // lens and the beam widens with distance.
     const geo = new CylinderGeometry(radiusNear, radiusFar, length, 28, 1, true);
-    const mat = new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-      blending: AdditiveBlending,
-      side: DoubleSide,
-      toneMapped: false,
-      uniforms: {
-        uColor: { value: new Color('#ffe3b0') },
-        uOpacity: { value: 0.22 },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vPos;
-        void main() {
-          vUv = uv;
-          vPos = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uColor;
-        uniform float uOpacity;
-        varying vec2 vUv;
-        varying vec3 vPos;
-        void main() {
-          // vUv.y: 0 at bottom (-Y local, forward after rotation), 1 at top (+Y, lens end)
-          float t = 1.0 - clamp(vUv.y, 0.0, 1.0); // 0 at lens, 1 at far end
-          // Fade in gently from lens, then attenuate toward far end
-          float along = smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.45, 1.0, t));
-          // Soft radial feather using local x/z distance vs radius at this height
-          float radius = mix(${radiusNear.toFixed(3)}, ${radiusFar.toFixed(3)}, t);
-          float d = length(vPos.xz) / max(radius, 0.0001);
-          float edge = 1.0 - smoothstep(0.6, 1.0, d);
-          float core = 1.0 - smoothstep(0.0, 0.7, d);
-          float radial = edge * mix(0.45, 1.0, core);
-          float alpha = uOpacity * along * radial;
-          if (alpha < 0.0015) discard;
-          gl_FragColor = vec4(uColor, alpha);
-        }
-      `,
-    });
 
-    const beam = new Mesh(geo, mat);
+    const beam = new Mesh(
+      geo,
+      debugEnabled
+        ? new MeshBasicMaterial({
+            color: side === 'left' ? '#ff2bd6' : '#00ff66',
+            transparent: false,
+            opacity: 1,
+            depthWrite: true,
+            depthTest: true,
+            side: DoubleSide,
+            toneMapped: false,
+          })
+        : new ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            depthTest: true,
+            blending: AdditiveBlending,
+            side: DoubleSide,
+            toneMapped: false,
+            uniforms: {
+              uColor: { value: new Color('#ffe8b8') },
+              uOpacity: { value: 0.42 },
+            },
+            vertexShader: `
+              varying vec2 vUv;
+              varying vec3 vPos;
+              void main() {
+                vUv = uv;
+                vPos = position;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              }
+            `,
+            fragmentShader: `
+              uniform vec3 uColor;
+              uniform float uOpacity;
+              varying vec2 vUv;
+              varying vec3 vPos;
+              void main() {
+                // vUv.y: 0 at bottom (-Y local, forward/far after rotation), 1 at top (+Y, lens end)
+                float t = 1.0 - clamp(vUv.y, 0.0, 1.0); // 0 at lens, 1 at far end
+                // Gentle fade-in from lens, gradual attenuation toward far end
+                float along = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.55, 1.0, t));
+                // Soft radial feather using local x/z distance vs radius at this height
+                float radius = mix(${radiusNear.toFixed(3)}, ${radiusFar.toFixed(3)}, t);
+                float d = length(vPos.xz) / max(radius, 0.0001);
+                float edge = 1.0 - smoothstep(0.45, 1.0, d);
+                float core = 1.0 - smoothstep(0.0, 0.7, d);
+                float radial = edge * mix(0.55, 1.0, core);
+                float alpha = uOpacity * along * radial;
+                if (alpha < 0.001) discard;
+                gl_FragColor = vec4(uColor, alpha);
+              }
+            `,
+          }),
+    );
+
     // Rotate so local -Y points along model forward (+X): local -Y -> +X.
     beam.rotation.z = Math.PI / 2;
-    // After rotation, cylinder center offset along axis maps: local (0,-length/2,0) -> (+length/2,0,0).
     // Place so the narrow (lens) end starts just in front of the headlight.
     beam.position.set(origin.x + length / 2 + 0.02, origin.y, origin.z);
-    beam.renderOrder = 1;
+    beam.renderOrder = 2;
+    beam.name = `headlightBeam_${side}`;
     rig.root.add(beam);
+
+    if (debugEnabled) {
+      // Origin marker
+      const marker = new Mesh(
+        new SphereGeometry(0.05, 16, 16),
+        new MeshBasicMaterial({ color: side === 'left' ? '#ff2bd6' : '#00ff66', toneMapped: false }),
+      );
+      marker.position.set(origin.x, origin.y, origin.z);
+      marker.name = `headlightOrigin_${side}`;
+      rig.root.add(marker);
+
+      // Direction indicator (arrow-like cone pointing forward +X)
+      const arrow = new Mesh(
+        new ConeGeometry(0.06, 0.5, 12),
+        new MeshBasicMaterial({ color: '#ffff00', toneMapped: false }),
+      );
+      arrow.rotation.z = -Math.PI / 2; // local +Y -> +X
+      arrow.position.set(origin.x + 0.35, origin.y, origin.z);
+      arrow.name = `headlightDir_${side}`;
+      rig.root.add(arrow);
+
+      const originWorld = rig.root.localToWorld(new Vector3(origin.x, origin.y, origin.z));
+      const tipWorld = rig.root.localToWorld(new Vector3(origin.x + length + 0.02, origin.y, origin.z));
+      const info = {
+        side,
+        originLocal: { x: +origin.x.toFixed(4), y: +origin.y.toFixed(4), z: +origin.z.toFixed(4) },
+        beamLocalPos: { x: +beam.position.x.toFixed(4), y: +beam.position.y.toFixed(4), z: +beam.position.z.toFixed(4) },
+        beamLocalRot: { x: +beam.rotation.x.toFixed(4), y: +beam.rotation.y.toFixed(4), z: +beam.rotation.z.toFixed(4) },
+        originWorld: { x: +originWorld.x.toFixed(4), y: +originWorld.y.toFixed(4), z: +originWorld.z.toFixed(4) },
+        tipWorldApprox: { x: +tipWorld.x.toFixed(4), y: +tipWorld.y.toFixed(4), z: +tipWorld.z.toFixed(4) },
+      };
+      debugInfo.push(info);
+      console.log('[beamDebug]', info);
+    }
   };
 
-  makeBeam(left);
-  makeBeam(right);
+  makeBeam(left, 'left');
+  makeBeam(right, 'right');
+
+  if (debugEnabled) {
+    (window as any).__headlightBeamDebugInfo = debugInfo;
+    console.log('[beamDebug] created', debugInfo.length, debugEnabled, left, right);
+  }
 };
 
 /* ------------------------------------------------------------------ *
