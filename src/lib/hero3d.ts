@@ -1185,7 +1185,7 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
 
   // Start vehicle request/parse as early as possible and overlap with
   // renderer/environment setup below. Fallback behavior is preserved.
-  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang.glb';
+  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang-optimized.glb';
   const modelUrl =
     (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL ||
     DEFAULT_VEHICLE_MODEL_URL;
