@@ -806,9 +806,13 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
   fill.position.set(-4, 3, 10);
   scene.add(fill);
 
-  // Load the vehicle. Defaults to the procedural model; a GLB can be supplied
-  // via the VEHICLE_MODEL_URL environment variable or the option below.
-  const modelUrl = (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL || null;
+  // Load the vehicle. The detailed Mustang GLB is the default; the procedural
+  // model in camry3d.ts is strictly a fallback if the GLB fails to load. The
+  // URL can still be overridden with VEHICLE_MODEL_URL.
+  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang.glb';
+  const modelUrl =
+    (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL ||
+    DEFAULT_VEHICLE_MODEL_URL;
   rig = await loadVehicle(modelUrl);
   scene.add(rig.root);
 

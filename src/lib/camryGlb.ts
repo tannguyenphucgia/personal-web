@@ -50,15 +50,25 @@ function findRequired(root: THREE.Object3D, name: string): THREE.Object3D {
 }
 
 /**
- * Measure the wheel radius from the rolling group's geometry. Falls back to a
- * sensible default if the group has no measurable geometry.
+ * Measure the wheel radius from the rolling group's geometry. Prefer the tire
+ * mesh when present so decorative non-round children (e.g. fender liners that
+ * are parented to the wheel in some imported models) do not inflate the radius
+ * and under-rotate the wheel. Falls back to the whole group, then a default.
  */
 function measureWheelRadius(group: THREE.Object3D, fallback: number): number {
-  const box = new THREE.Box3().setFromObject(group);
+  let target: THREE.Object3D = group;
+  const tire = group.getObjectByName('Tire Front_FL')
+    ?? group.getObjectByName('Tire Front_FR')
+    ?? group.getObjectByName('Tire Front_RL')
+    ?? group.getObjectByName('Tire Front_RR')
+    ?? group.children.find((c) => /tire/i.test(c.name));
+  if (tire) target = tire;
+
+  const box = new THREE.Box3().setFromObject(target);
   if (box.isEmpty()) return fallback;
   const size = box.getSize(new THREE.Vector3());
-  // The wheel rolls around the Z axis, so its diameter is the largest of
-  // the X/Y extents.
+  // The wheel rolls around the local Z axis, so its diameter is the largest of
+  // the local X/Y extents.
   return Math.max(size.x, size.y) / 2 || fallback;
 }
 
