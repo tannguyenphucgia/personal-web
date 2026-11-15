@@ -49,6 +49,42 @@ no longer mounted; `src/pages/index.astro` renders `HeroCar3D.vue` instead.
 - Scroll departure advances and reverses with scroll position.
 - ~10.5k triangles, ~1.3 ms/frame under software rendering.
 
+## Latest changes (round 8) — Mustang GLB integration preparation
+
+### Task 2F — Integrate Existing Blender Vehicle into Three.js
+
+Prepared the codebase for the Mustang GLB model.
+
+### Source
+- Blender file: `assets/ford-mustang-1965/Sketchfab_2023_03_29_22_02_26.blend` (7.9 MB)
+- Prepared GLB: `assets/vehicle-prepared/classic-mustang.glb` (20.6 MB)
+- Rigged Blender: `assets/vehicle-prepared/classic-mustang-rigged.blend` (13 MB)
+
+### Model details
+- 1965 Ford Mustang (classic blue coupe)
+- 109 meshes, 50 materials, 23 textures
+- Wheelbase: 2.743 m (scaled)
+- Scale factor: 2.40 (from original Sketchfab units)
+- Coordinate system: X=lateral, -Y=forward, Z=up (Blender Z-up)
+- All four wheels independently controllable (4 child meshes each)
+
+### GLB asset
+- Copied to `public/models/classic-mustang.glb` (20.6 MB)
+- Adapter ready in `src/lib/camryGlb.ts`
+- Set `VEHICLE_MODEL_URL=/models/classic-mustang.glb` to test
+
+### Verified
+- GLB loads through adapter (no console errors)
+- Materials and textures preserved (48 materials, 15 textures)
+- All required nodes present with correct positions
+- Coordinate system matches spec (after Y-up conversion)
+- `npm run check` → 0 errors/warnings/hints
+- `npm run build` → 13 pages
+
+### Note
+The GLB is NOT yet integrated into the homepage. The procedural model remains
+the default. The Mustang GLB is available for testing via VEHICLE_MODEL_URL.
+
 ## Latest changes (round 7) — Detailed Blender GLB vehicle
 
 Created a detailed 1986 Toyota Camry GLB model in Blender 5.3.
