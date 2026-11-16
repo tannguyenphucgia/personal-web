@@ -716,14 +716,22 @@ const applyPose = () => {
   const speed = MathUtils.lerp(0.6, 1.25, envelope);
   const lateral = sample.curvature * speed * speed;
   const roll = MathUtils.clamp(lateral * 3.4, -0.34, 0.34) * routeScale;
-  const settle = settleState.value;
-  // Nose dive while braking to a stop, nose lift under departure acceleration.
-  const braking = MathUtils.clamp((entranceState.value - 0.74) / 0.2, 0, 1);
+  // Arrival braking nose-dive driven by the existing deceleration profile
+  // (entrance time is linear; distance eases out over the final 24%).
+  const brakeDive =
+    smoothstep(0.76, 0.88, entranceT) * (1 - smoothstep(0.93, 0.985, entranceT));
+  // One subtle damped settling movement as the suspension recovers to level.
+  const brakeRebound =
+    smoothstep(0.9, 0.965, entranceT) * (1 - smoothstep(0.985, 1, entranceT));
+  const brakePitch =
+    -MathUtils.degToRad(1.55) * brakeDive + MathUtils.degToRad(0.28) * brakeRebound;
+  const brakeHeave = -0.011 * brakeDive + 0.0035 * brakeRebound;
   const driftCompression = 0.018 * envelope;
   const recoveryDip = 0.008 * counter;
-  const pitch = -0.045 * braking + 0.05 * departureState.value + 0.012 * envelope;
+  // Departure lifts the nose under acceleration; arrival dive settles to zero by park.
+  const pitch = brakePitch + 0.05 * departureState.value + 0.012 * envelope;
   rig.chassis.rotation.set(-roll, 0, pitch);
-  rig.chassis.position.set(0, 0.34 - 0.05 * settle - driftCompression - recoveryDip, 0);
+  rig.chassis.position.set(0, 0.34 + brakeHeave - driftCompression - recoveryDip, 0);
 
   // Front wheels: steer into the bend, then countersteer to catch the slide.
   const steerFromCurve = Math.atan(WHEELBASE * sample.curvature) * routeScale;
@@ -1496,18 +1504,14 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
     needsRender = true;
     perfMark('hero:reduced-motion-applied');
   } else {
+    // Arrival braking/suspension settle is driven from the entrance deceleration in applyPose.
     entranceTl = gsap
       .timeline({
         onUpdate: () => {
           needsRender = true;
         },
       })
-      .to(entranceState, { value: 1, duration: ENTRANCE_DURATION, ease: 'none' }, 0)
-      .to(
-        settleState,
-        { value: 0, duration: 1.05, ease: 'elastic.out(1, 0.42)' },
-        ENTRANCE_DURATION - 0.95,
-      );
+      .to(entranceState, { value: 1, duration: ENTRANCE_DURATION, ease: 'none' }, 0);
     perfMark('hero:gsap-entrance-start');
 
     departureTween = gsap.to(departureState, {
@@ -1596,13 +1600,22 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
             return { x: +v.x.toFixed(3), y: +v.y.toFixed(3) };
           })()
         : null;
+      const brakeDive =
+        smoothstep(0.76, 0.88, entranceState.value) * (1 - smoothstep(0.93, 0.985, entranceState.value));
+      const brakeRebound =
+        smoothstep(0.9, 0.965, entranceState.value) * (1 - smoothstep(0.985, 1, entranceState.value));
       return {
         u,
+        t: entranceState.value,
         world: { x: s.x, z: s.z },
         ndc,
         yawDeg: (s.yaw * 180) / Math.PI,
         curvature: s.curvature,
         drift: driftEnvelope(u),
+        braking: brakeDive,
+        brakeRebound,
+        pitch: rig ? rig.chassis.rotation.z : 0,
+        chassisY: rig ? rig.chassis.position.y : null,
         steerDeg: (Math.atan(WHEELBASE * s.curvature) * 180) / Math.PI,
         camera: camera ? { y: camera.position.y, z: camera.position.z, fov: camera.fov } : null,
         exitDistance,
@@ -1833,13 +1846,18 @@ const debugApi = {
           return { x: +v.x.toFixed(3), y: +v.y.toFixed(3) };
         })()
       : null;
+    const braking = MathUtils.clamp((entranceState.value - 0.74) / 0.2, 0, 1);
     return {
       u,
+      t: entranceState.value,
       world: { x: s.x, z: s.z },
       ndc,
       yawDeg: (s.yaw * 180) / Math.PI,
       curvature: s.curvature,
       drift: driftEnvelope(u),
+      braking,
+      pitch: rig ? rig.chassis.rotation.z : 0,
+      chassisY: rig ? rig.chassis.position.y : null,
       steerDeg: (Math.atan(WHEELBASE * s.curvature) * 180) / Math.PI,
       camera: camera ? { y: camera.position.y, z: camera.position.z, fov: camera.fov } : null,
       exitDistance,
