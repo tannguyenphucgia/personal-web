@@ -735,7 +735,7 @@ const frame = () => {
  * ------------------------------------------------------------------ */
 
 const isPaintMaterialName = (name: string) =>
-  /^(Color_04(\.001)?|Paint)$/i.test(name) || /body.?paint/i.test(name);
+  /^(Color_04|Paint)$/i.test(name) || /body.?paint/i.test(name);
 
 const isGlassMaterialName = (name: string) => /glass|window|windshield/i.test(name);
 
@@ -752,9 +752,9 @@ const makeHeadlightGlowTexture = () => {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, 'rgba(255,244,220,0.55)');
-    g.addColorStop(0.35, 'rgba(255,214,150,0.22)');
-    g.addColorStop(1, 'rgba(255,200,120,0)');
+    g.addColorStop(0, 'rgba(255,232,176,0.62)');
+    g.addColorStop(0.35, 'rgba(255,196,112,0.24)');
+    g.addColorStop(1, 'rgba(255,190,96,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
   }
@@ -829,18 +829,18 @@ const refineMustangAppearance = (rig: CamryRig) => {
       if (!tunedMaterials.has(mat) && isHeadlightMaterialName(name)) {
         tunedMaterials.add(mat);
         if (mat instanceof MeshStandardMaterial) {
-          // Warm halogen illumination; preserve lens textures where present.
-          mat.emissive.set('#ffcf87');
-          mat.emissiveIntensity = 1.35;
-          if (!mat.map) mat.color.set('#fff4de');
+          // Warm vintage headlight glow; preserve lens textures where present.
+          mat.emissive.set('#FFD27A');
+          mat.emissiveIntensity = 1.7;
+          if (!mat.map) mat.color.set('#FFF0C8');
           mat.needsUpdate = true;
         }
         headlightGlowTargets.push(obj);
       } else if (!tunedMaterials.has(mat) && isWarmHeadlightAccentName(name)) {
         tunedMaterials.add(mat);
         if (mat instanceof MeshStandardMaterial) {
-          mat.emissive.set('#ffb347');
-          mat.emissiveIntensity = 0.9;
+          mat.emissive.set('#FFC15A');
+          mat.emissiveIntensity = 1.0;
           mat.needsUpdate = true;
         }
       }
@@ -862,10 +862,10 @@ const refineMustangAppearance = (rig: CamryRig) => {
     const spriteMat = new SpriteMaterial({
       map: headlightGlowTex,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.22,
       depthWrite: false,
       blending: AdditiveBlending,
-      color: new Color('#ffd9a8'),
+      color: new Color('#FFD27A'),
     });
     const sprite = new Sprite(spriteMat);
     sprite.position.copy(rig.root.worldToLocal(center.clone()));
@@ -947,10 +947,10 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
       const img = ctx.createImageData(w, h);
       for (let y = 0; y < h; y++) {
         const t = y / (h - 1); // 0 near lens, 1 far
-        // Longitudinal fade: quick fade-in from lens, gradual attenuation
-        const along = Math.pow(Math.min(1, t / 0.05), 0.6) * (1 - smoothstep(0.6, 1, t));
+        // Longitudinal fade: brightest near lens, gradually fades outward
+        const along = Math.pow(1 - t, 1.65);
         // Beam widens with distance
-        const halfWidth = 0.09 + t * 0.45; // in normalized coords (0..0.5)
+        const halfWidth = 0.075 + t * 0.31; // in normalized coords (0..0.5)
         for (let x = 0; x < w; x++) {
           const nx = (x / (w - 1) - 0.5) * 2; // -1..1
           const d = Math.abs(nx);
@@ -960,10 +960,10 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
           const radial = Math.max(0, edge) * (0.5 + 0.5 * Math.max(0, core));
           const a = MathUtils.clamp(along * radial * 1.35, 0, 1);
           const i = (y * w + x) * 4;
-          // Warm vintage halogen white-yellow
+          // Warm yellow-white beam
           img.data[i + 0] = 255;
-          img.data[i + 1] = 236;
-          img.data[i + 2] = 188;
+          img.data[i + 1] = 224;
+          img.data[i + 2] = 166;
           img.data[i + 3] = Math.round(a * 255);
         }
       }
@@ -978,9 +978,9 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
   const beamTexture = debugEnabled ? null : makeBeamTexture();
 
   const makeBeam = (origin: BeamPoint, side: 'left' | 'right') => {
-    const length = 5.2; // ~1.17 car lengths; clearly visible forward projection
-    const widthNear = 0.16;
-    const widthFar = 1.15;
+    const length = 2.9; // Short, lens-attached projection; avoid a detached far-end glow
+    const widthNear = 0.12;
+    const widthFar = 0.68;
 
     if (debugEnabled) {
       const radiusNear = 0.09;
@@ -1039,13 +1039,17 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
     // to the rig (follow vehicle) and project forward; cross shape keeps them
     // visible from the homepage camera angles.
     const makePlane = (vertical: boolean) => {
-      const geo = new PlaneGeometry(1, 1, 1, 24);
+      const geo = new PlaneGeometry(1, 1, 24, 1);
       const pos = geo.attributes.position as any;
+      const uv = geo.attributes.uv as any;
       // Build a tapered beam in local geometry: X = forward (0..length), Y/Z = width
       for (let i = 0; i < pos.count; i++) {
         const xN = pos.getX(i) + 0.5; // 0 (near/lens) .. 1 (far)
         const yN = pos.getY(i); // -0.5 .. 0.5
         const halfW = (widthNear + (widthFar - widthNear) * xN) / 2;
+        // The texture's vertical gradient must run along vehicle-forward X,
+        // not across the plane width. CanvasTexture is flipped on upload.
+        uv.setXY(i, yN + 0.5, 1 - xN);
         pos.setX(i, xN * length);
         if (vertical) {
           pos.setY(i, yN * halfW * 2);
@@ -1056,6 +1060,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
         }
       }
       pos.needsUpdate = true;
+      uv.needsUpdate = true;
       geo.computeVertexNormals();
 
       const mat = new MeshBasicMaterial({
@@ -1067,7 +1072,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
         blending: AdditiveBlending,
         side: DoubleSide,
         toneMapped: false,
-        color: new Color('#fff6de'),
+        color: new Color('#FFE3AD'),
       });
       const mesh = new Mesh(geo, mat);
       mesh.position.set(origin.x + 0.01, origin.y, origin.z);
@@ -1185,7 +1190,7 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
 
   // Start vehicle request/parse as early as possible and overlap with
   // renderer/environment setup below. Fallback behavior is preserved.
-  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang-optimized.glb';
+  const DEFAULT_VEHICLE_MODEL_URL = '/models/classic-mustang-white-stripes.glb';
   const modelUrl =
     (import.meta as { env?: { VEHICLE_MODEL_URL?: string } }).env?.VEHICLE_MODEL_URL ||
     DEFAULT_VEHICLE_MODEL_URL;
