@@ -27,6 +27,7 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Object3D,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
@@ -242,6 +243,7 @@ let pathPoints: Vector3[] = [];
 let exitDistance = 8;
 let smokePool: SmokeParticle[] = [];
 let smokeActive = false;
+let smokeTexture: CanvasTexture | undefined;
 let elapsed = 0;
 let reducedMotion = false;
 let disposed = false;
@@ -263,6 +265,9 @@ interface SmokeParticle {
   velocity: Vector3;
   active: boolean;
   baseScale: number;
+  maxOpacity: number;
+  drift: number;
+  spin: number;
 }
 
 const makeSmokeTexture = () => {
@@ -271,11 +276,13 @@ const makeSmokeTexture = () => {
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    // Soft grey-white tyre smoke with slightly darker edges and natural falloff.
     const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-    grad.addColorStop(0, 'rgba(236, 242, 255, 0.85)');
-    grad.addColorStop(0.42, 'rgba(196, 210, 236, 0.42)');
-    grad.addColorStop(0.75, 'rgba(160, 178, 212, 0.12)');
-    grad.addColorStop(1, 'rgba(160, 178, 212, 0)');
+    grad.addColorStop(0, 'rgba(244, 246, 248, 0.72)');
+    grad.addColorStop(0.22, 'rgba(214, 219, 226, 0.50)');
+    grad.addColorStop(0.5, 'rgba(170, 178, 188, 0.22)');
+    grad.addColorStop(0.78, 'rgba(118, 126, 136, 0.10)');
+    grad.addColorStop(1, 'rgba(96, 104, 114, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
   }
@@ -550,14 +557,14 @@ const frameCamera = () => {
 
 const setupSmoke = (count: number) => {
   if (!scene) return;
-  const texture = makeSmokeTexture();
+  smokeTexture = makeSmokeTexture();
   for (let i = 0; i < count; i++) {
     const material = new SpriteMaterial({
-      map: texture,
+      map: smokeTexture,
       transparent: true,
       opacity: 0,
       depthWrite: false,
-      color: new Color('#dbe5fb'),
+      color: new Color('#e8edf3'),
     });
     const sprite = new Sprite(material);
     sprite.visible = false;
@@ -570,31 +577,58 @@ const setupSmoke = (count: number) => {
       velocity: new Vector3(),
       active: false,
       baseScale: 1,
+      maxOpacity: 0.28,
+      drift: (Math.random() - 0.5) * 0.8,
+      spin: 0,
     });
   }
 };
 
-const spawnSmoke = (worldPos: Vector3, dirX: number, dirZ: number, strength: number) => {
+const spawnSmoke = (
+  worldPos: Vector3,
+  backX: number,
+  backZ: number,
+  sideX: number,
+  sideZ: number,
+  strength: number,
+  ground = false,
+) => {
   for (const p of smokePool) {
     if (p.active) continue;
     p.active = true;
     smokeActive = true;
     p.age = 0;
-    p.life = 0.75 + Math.random() * 0.55;
-    p.baseScale = 0.15 + Math.random() * 0.11;
+    if (ground) {
+      p.life = 0.32 + Math.random() * 0.28;
+      p.baseScale = (0.09 + Math.random() * 0.08) * (0.7 + strength * 0.5);
+      p.maxOpacity = (0.06 + Math.random() * 0.06) * MathUtils.clamp(0.3 + strength * 0.7, 0.2, 0.75);
+      p.drift = (Math.random() - 0.5) * 0.5;
+    } else {
+      p.life = 0.9 + Math.random() * 0.8;
+      p.baseScale = (0.12 + Math.random() * 0.13) * (0.75 + strength * 0.65);
+      p.maxOpacity = (0.12 + Math.random() * 0.12) * MathUtils.clamp(0.45 + strength, 0.35, 1.0);
+      p.drift = (Math.random() - 0.5) * 0.9;
+    }
+    p.spin = (Math.random() - 0.5) * 0.6;
     p.sprite.visible = true;
     p.sprite.position.copy(worldPos);
-    p.sprite.position.x += (Math.random() - 0.5) * 0.14;
-    p.sprite.position.z += (Math.random() - 0.5) * 0.14;
-    p.sprite.position.y += Math.random() * 0.06;
-    p.sprite.scale.setScalar(p.baseScale * 0.5);
+    p.sprite.position.x += (Math.random() - 0.5) * 0.16 + sideX * (Math.random() * 0.06);
+    p.sprite.position.z += (Math.random() - 0.5) * 0.16 + sideZ * (Math.random() * 0.06);
+    p.sprite.position.y += ground ? 0.005 + Math.random() * 0.015 : 0.01 + Math.random() * 0.04;
+    p.sprite.material.rotation = Math.random() * Math.PI * 2;
+    p.sprite.scale.setScalar(p.baseScale * (ground ? 0.4 : 0.35));
     (p.sprite.material as SpriteMaterial).opacity = 0;
+    // Trail behind travel direction with lateral scrub from the slide and
+    // gentle turbulence; expands and drifts upward as it dissipates.
+    const backSpeed = ground ? 0.18 + Math.random() * 0.35 : 0.55 + Math.random() * 0.9;
+    const sideSpeed = ground ? 0.12 + Math.random() * 0.35 : 0.35 + Math.random() * 0.85;
+    const turbulence = ground ? 0.12 : 0.25;
     p.velocity.set(
-      dirX * (0.45 + Math.random() * 0.6) - (Math.random() - 0.5) * 0.35,
-      0.2 + Math.random() * 0.28,
-      dirZ * (0.45 + Math.random() * 0.6) - (Math.random() - 0.5) * 0.35,
+      backX * backSpeed + sideX * sideSpeed + (Math.random() - 0.5) * turbulence,
+      ground ? 0.01 + Math.random() * 0.04 : 0.08 + Math.random() * 0.18,
+      backZ * backSpeed + sideZ * sideSpeed + (Math.random() - 0.5) * turbulence,
     );
-    p.velocity.multiplyScalar(strength);
+    p.velocity.multiplyScalar(0.55 + strength * (ground ? 0.45 : 0.75));
     return;
   }
 };
@@ -608,15 +642,21 @@ const updateSmoke = (dt: number) => {
     if (t >= 1) {
       p.active = false;
       p.sprite.visible = false;
+      (p.sprite.material as SpriteMaterial).opacity = 0;
       continue;
     }
     alive = true;
     p.sprite.position.addScaledVector(p.velocity, dt);
-    p.velocity.multiplyScalar(1 - 2.2 * dt);
-    p.velocity.y += 0.12 * dt;
-    const scale = p.baseScale * (0.5 + t * 1.9);
-    p.sprite.scale.set(scale, scale, scale);
-    (p.sprite.material as SpriteMaterial).opacity = Math.sin(Math.PI * Math.min(1, t * 1.1)) * 0.3;
+    p.velocity.multiplyScalar(1 - 1.35 * dt);
+    p.velocity.y += 0.08 * dt;
+    p.velocity.x += p.drift * 0.08 * dt;
+    p.velocity.z += p.drift * 0.08 * dt;
+    p.sprite.material.rotation += p.spin * dt;
+    const scale = p.baseScale * (0.45 + t * 2.4);
+    p.sprite.scale.setScalar(scale);
+    const fadeIn = smoothstep(0, 0.12, t);
+    const fadeOut = 1 - smoothstep(0.38, 1, t);
+    (p.sprite.material as SpriteMaterial).opacity = fadeIn * fadeOut * p.maxOpacity;
   }
   smokeActive = alive;
 };
@@ -654,13 +694,18 @@ const applyPose = () => {
   const settle = settleState.value;
   // Nose dive while braking to a stop, nose lift under departure acceleration.
   const braking = MathUtils.clamp((entranceState.value - 0.74) / 0.2, 0, 1);
-  const pitch = -0.045 * braking + 0.05 * departureState.value;
+  const driftCompression = 0.018 * envelope;
+  const recoveryDip = 0.008 * counter;
+  const pitch = -0.045 * braking + 0.05 * departureState.value + 0.012 * envelope;
   rig.chassis.rotation.set(-roll, 0, pitch);
-  rig.chassis.position.set(0, 0.34 - 0.05 * settle, 0);
+  rig.chassis.position.set(0, 0.34 - 0.05 * settle - driftCompression - recoveryDip, 0);
 
   // Front wheels: steer into the bend, then countersteer to catch the slide.
   const steerFromCurve = Math.atan(WHEELBASE * sample.curvature) * routeScale;
-  const steer = steerFromCurve * (1 - envelope * 0.45) - MAX_COUNTERSTEER * counter * turnSign * routeScale;
+  const steerInto = steerFromCurve * MathUtils.lerp(1, 0.18, envelope);
+  const counterCatch =
+    (MAX_COUNTERSTEER * 0.62 * envelope + MAX_COUNTERSTEER * 0.28 * counter) * turnSign * routeScale;
+  const steer = steerInto - counterCatch;
   rig.frontLeftSteer.rotation.y = steer;
   rig.frontRightSteer.rotation.y = steer;
 
@@ -669,16 +714,52 @@ const applyPose = () => {
   const wheelAngle = -rollDistance / rig.wheelRadius;
   for (const wheel of rig.wheelRollers) wheel.rotation.z = wheelAngle;
 
-  // Tyre smoke while the car is sliding.
-  if (envelope > 0.08 && !reducedMotion) {
-    if (elapsed - lastSpawn > 1 / 34) {
+  // Tyre smoke while the car is sliding (rear tyre contact areas only).
+  if (envelope > 0.06 && !reducedMotion && departureState.value < 0.2) {
+    const strength = MathUtils.clamp((envelope - 0.06) / 0.94, 0, 1);
+    const spawnInterval = MathUtils.lerp(1 / 18, 1 / 46, strength);
+    if (elapsed - lastSpawn > spawnInterval) {
       lastSpawn = elapsed;
-      const dirX = Math.cos(yaw);
-      const dirZ = -Math.sin(yaw);
-      rig.rearLeftSmokeAnchor.getWorldPosition(tmpVec);
-      spawnSmoke(tmpVec, dirX, dirZ, envelope);
-      rig.rearRightSmokeAnchor.getWorldPosition(tmpVec);
-      spawnSmoke(tmpVec, dirX, dirZ, envelope);
+      // Trail behind the vehicle's direction of travel with lateral scrub.
+      const travelX = Math.cos(sample.yaw);
+      const travelZ = -Math.sin(sample.yaw);
+      const backX = -travelX;
+      const backZ = -travelZ;
+      // Left normal of travel in XZ plane; rear swings outward during slide.
+      const leftX = -travelZ;
+      const leftZ = travelX;
+      const sideBias = -turnSign * (0.35 + 0.85 * strength);
+      const sideX = leftX * sideBias;
+      const sideZ = leftZ * sideBias;
+
+      const spawnAt = (anchor: Object3D, extra: number, ground = false) => {
+        anchor.getWorldPosition(tmpVec);
+        // Keep smoke near tyre contact patch / ground.
+        tmpVec.y = ground ? 0.015 : Math.max(0.03, tmpVec.y * 0.15);
+        spawnSmoke(
+          tmpVec,
+          backX,
+          backZ,
+          sideX,
+          sideZ,
+          MathUtils.clamp(strength + extra, 0, 1),
+          ground,
+        );
+      };
+
+      spawnAt(rig.rearLeftSmokeAnchor, 0);
+      spawnAt(rig.rearRightSmokeAnchor, 0);
+      if (strength > 0.55) {
+        spawnAt(strength > 0.8 ? rig.rearLeftSmokeAnchor : rig.rearRightSmokeAnchor, -0.1);
+      }
+      if (strength > 0.85) {
+        spawnAt(rig.rearRightSmokeAnchor, -0.15);
+      }
+      // Subtle ground-level dust/scrub haze near rear tyres during the slide.
+      if (strength > 0.35) {
+        spawnAt(rig.rearLeftSmokeAnchor, -0.08, true);
+        if (strength > 0.6) spawnAt(rig.rearRightSmokeAnchor, -0.12, true);
+      }
     }
   }
 };
@@ -1346,7 +1427,7 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
   }
   scene.add(rig.root);
 
-  setupSmoke(narrowLayout ? 14 : 26);
+  setupSmoke(narrowLayout ? 18 : 34);
 
   resize();
 
@@ -1427,10 +1508,13 @@ export async function createHeroScene(opts: HeroSceneOptions): Promise<HeroScene
     departureTween?.scrollTrigger?.kill();
     departureTween?.kill();
     for (const p of smokePool) {
+      (p.sprite.material as SpriteMaterial).map = null;
       p.sprite.material.dispose();
       scene?.remove(p.sprite);
     }
     smokePool = [];
+    smokeTexture?.dispose();
+    smokeTexture = undefined;
     // Dispose any refinement sprites/materials added to the GLB rig.
     const disposedMaps = new Set<any>();
     rig?.root.traverse((obj) => {
