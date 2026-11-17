@@ -273,7 +273,6 @@ interface SmokeParticle {
   maxOpacity: number;
   drift: number;
   spin: number;
-  ground: boolean;
 }
 
 const makeSmokeTexture = () => {
@@ -590,7 +589,6 @@ const setupSmoke = (count: number) => {
       maxOpacity: 0.55,
       drift: (Math.random() - 0.5) * 0.8,
       spin: 0,
-      ground: false,
     });
   }
 };
@@ -602,7 +600,6 @@ const spawnSmoke = (
   sideX: number,
   sideZ: number,
   strength: number,
-  ground = false,
 ) => {
   for (const p of smokePool) {
     if (p.active) continue;
@@ -610,43 +607,33 @@ const spawnSmoke = (
     smokeActive = true;
     smokeSpawned += 1;
     p.age = 0;
-    p.ground = ground;
     const presence = MathUtils.clamp(0.35 + strength * 0.65, 0.3, 1);
-    if (ground) {
-      p.life = 0.55 + Math.random() * 0.4;
-      p.baseScale = (0.7 + Math.random() * 0.55) * (0.65 + strength * 0.5);
-      p.maxOpacity = (0.22 + Math.random() * 0.1) * presence;
-      p.drift = (Math.random() - 0.5) * 0.7;
-    } else {
-      p.life = 1.15 + Math.random() * 0.85;
-      p.baseScale = (0.72 + Math.random() * 0.55) * (0.7 + strength * 0.75);
-      p.maxOpacity = (0.5 + Math.random() * 0.18) * MathUtils.clamp(0.55 + strength * 0.5, 0.4, 1);
-      p.drift = (Math.random() - 0.5) * 1.1;
-    }
+    p.life = 0.8 + Math.random() * 0.6;
+    p.baseScale = (0.75 + Math.random() * 0.45) * (0.7 + strength * 0.8);
+    p.maxOpacity = (0.5 + Math.random() * 0.2) * MathUtils.clamp(0.6 + strength * 0.4, 0.45, 0.95);
+    p.drift = (Math.random() - 0.5) * 1.1;
     p.spin = (Math.random() - 0.5) * 0.45;
     p.sprite.visible = true;
     p.sprite.position.copy(worldPos);
-    p.sprite.position.x += (Math.random() - 0.5) * (ground ? 0.2 : 0.12) + sideX * (Math.random() * 0.08);
-    p.sprite.position.z += (Math.random() - 0.5) * (ground ? 0.2 : 0.12) + sideZ * (Math.random() * 0.08);
-    p.sprite.position.y += ground ? Math.random() * 0.02 : Math.random() * 0.08;
+    p.sprite.position.x += (Math.random() - 0.5) * 0.12 + sideX * (Math.random() * 0.08);
+    p.sprite.position.z += (Math.random() - 0.5) * 0.12 + sideZ * (Math.random() * 0.08);
+    p.sprite.position.y += Math.random() * 0.08;
     p.sprite.material.rotation = Math.random() * Math.PI * 2;
-    if (ground) p.sprite.scale.set(p.baseScale * 0.55, p.baseScale * 0.16, 1);
-    else p.sprite.scale.setScalar(p.baseScale * 0.42);
+    p.sprite.scale.setScalar(p.baseScale * 0.42);
     const mat = p.sprite.material as SpriteMaterial;
     mat.opacity = 0;
-    mat.color.set(ground ? '#c5ccd3' : '#f4f7f8');
+    mat.color.set('#f4f7f8');
     mat.depthTest = true;
-    // Trail behind travel direction with lateral scrub from the slide and
-    // gentle turbulence; expands and drifts upward as it dissipates.
-    const backSpeed = ground ? 0.35 + Math.random() * 0.55 : 1.1 + Math.random() * 1.6;
-    const sideSpeed = ground ? 0.2 + Math.random() * 0.45 : 0.45 + Math.random() * 0.9;
-    const turbulence = ground ? 0.18 : 0.35;
+    // Short drift behind the tyre with a little lateral slip and turbulence,
+    // so each puff reads as its own cloud rather than a streak.
+    const backSpeed = (0.25 + Math.random() * 0.35) * presence;
+    const sideSpeed = 0.2 + Math.random() * 0.4;
     p.velocity.set(
-      backX * backSpeed + sideX * sideSpeed + (Math.random() - 0.5) * turbulence,
-      ground ? 0.02 + Math.random() * 0.05 : 0.35 + Math.random() * 0.55,
-      backZ * backSpeed + sideZ * sideSpeed + (Math.random() - 0.5) * turbulence,
+      backX * backSpeed + sideX * sideSpeed + (Math.random() - 0.5) * 0.35,
+      0.35 + Math.random() * 0.55,
+      backZ * backSpeed + sideZ * sideSpeed + (Math.random() - 0.5) * 0.35,
     );
-    p.velocity.multiplyScalar(0.65 + strength * (ground ? 0.4 : 0.7));
+    p.velocity.multiplyScalar(0.65 + strength * 0.7);
     return;
   }
   smokeDropped += 1;
@@ -666,20 +653,14 @@ const updateSmoke = (dt: number) => {
     }
     alive = true;
     p.sprite.position.addScaledVector(p.velocity, dt);
-    p.velocity.multiplyScalar(1 - (p.ground ? 1.6 : 0.85) * dt);
-    p.velocity.y += (p.ground ? 0.02 : 0.12) * dt;
+    p.velocity.multiplyScalar(1 - 0.72 * dt);
+    p.velocity.y += 0.12 * dt;
     p.velocity.x += p.drift * 0.12 * dt;
     p.velocity.z += p.drift * 0.12 * dt;
     p.sprite.material.rotation += p.spin * dt;
-    if (p.ground) {
-      const w = p.baseScale * (0.65 + t * 1.7);
-      const h = Math.max(0.08, p.baseScale * (0.16 + t * 0.08));
-      p.sprite.scale.set(w, h, 1);
-    } else {
-      p.sprite.scale.setScalar(p.baseScale * (0.5 + t * 1.55));
-    }
-    const fadeIn = smoothstep(0, p.ground ? 0.08 : 0.06, t);
-    const fadeOut = 1 - smoothstep(p.ground ? 0.42 : 0.48, 1, t);
+    p.sprite.scale.setScalar(p.baseScale * (0.5 + t * 1.6));
+    const fadeIn = smoothstep(0, 0.06, t);
+    const fadeOut = 1 - smoothstep(0.4, 1, t);
     (p.sprite.material as SpriteMaterial).opacity = fadeIn * fadeOut * p.maxOpacity;
   }
   smokeActive = alive;
@@ -751,41 +732,47 @@ const applyPose = () => {
   if (envelope > 0.06 && !reducedMotion && departureState.value < 0.2) {
     const car = rig;
     const strength = MathUtils.clamp((envelope - 0.06) / 0.94, 0, 1);
-    const spawnInterval = MathUtils.lerp(1 / 12, 1 / 28, strength);
+    const spawnInterval = MathUtils.lerp(1 / 10, 1 / 14, strength);
     if (elapsed - lastSpawn > spawnInterval) {
       lastSpawn = elapsed;
-      // Trail behind the vehicle's direction of travel with lateral scrub.
+      // Trail behind the vehicle's direction of travel.
       const travelX = Math.cos(sample.yaw);
       const travelZ = -Math.sin(sample.yaw);
       const backX = -travelX;
       const backZ = -travelZ;
-      // Left normal of travel in XZ plane; rear swings outward during slide.
+      // Slide direction: the rear swings toward the outside of the bend.
       const leftX = -travelZ;
       const leftZ = travelX;
-      const sideBias = -turnSign * (0.35 + 0.85 * strength);
-      const sideX = leftX * sideBias;
-      const sideZ = leftZ * sideBias;
+      const slideSign = -turnSign;
+      const slideX = leftX * slideSign;
+      const slideZ = leftZ * slideSign;
       // Anchors sit inside the tyre. Step just clear of the rubber and lift
       // into open air beside the wheel. A long push behind the bumper hides
       // the puff behind the body from the hero camera.
       tmpBack.set(-1, 0, 0).transformDirection(car.root.matrixWorld);
 
-      const spawnAt = (anchor: Object3D, extra: number, ground = false) => {
+      const spawnAt = (anchor: Object3D, extra: number) => {
         anchor.getWorldPosition(tmpVec);
-        const clear = Math.max(0.16, car.wheelRadius - 0.08) + (ground ? 0.06 : 0.1);
-        tmpVec.addScaledVector(tmpBack, clear);
+        // Start at the tread just behind the rear tyre, low enough that the
+        // plume reads as coming from the contact area, and rise from there.
+        tmpVec.addScaledVector(tmpBack, 0.14);
         const outward = anchor.position.z >= 0 ? 1 : -1;
         tmpSide.set(0, 0, outward).transformDirection(car.root.matrixWorld);
-        tmpVec.addScaledVector(tmpSide, ground ? 0.18 : 0.1);
-        tmpVec.y = ground ? 0.035 : 0.26 + strength * 0.14;
+        tmpVec.addScaledVector(tmpSide, 0.14);
+        tmpVec.y = 0.16 + strength * 0.08;
+        // Each side scrubs away from its own tyre. The rear on the outside of
+        // the slide carries more smoke than the inside rear, so both plumes
+        // stay distinct instead of collapsing into one cloud.
+        const facing = tmpSide.x * slideX + tmpSide.z * slideZ;
+        const weight = facing > 0 ? 1 : 0.55;
+        const lateral = (0.2 + 0.45 * strength) * weight;
         spawnSmoke(
           tmpVec,
           backX,
           backZ,
-          sideX,
-          sideZ,
+          tmpSide.x * lateral,
+          tmpSide.z * lateral,
           MathUtils.clamp(strength + extra, 0, 1),
-          ground,
         );
       };
       spawnAt(car.rearLeftSmokeAnchor, 0);
@@ -793,15 +780,6 @@ const applyPose = () => {
       if (strength > 0.4) {
         spawnAt(car.rearLeftSmokeAnchor, 0.05);
         spawnAt(car.rearRightSmokeAnchor, 0.05);
-      }
-      if (strength > 0.75) {
-        spawnAt(car.rearLeftSmokeAnchor, 0.08);
-        spawnAt(car.rearRightSmokeAnchor, 0.08);
-      }
-      // Ground scrub just behind both rear tyres, only while the car is sliding.
-      if (strength > 0.22) {
-        spawnAt(car.rearLeftSmokeAnchor, -0.05, true);
-        spawnAt(car.rearRightSmokeAnchor, -0.05, true);
       }
     }
   }
