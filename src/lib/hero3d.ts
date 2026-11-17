@@ -31,7 +31,6 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
-  PointLight,
   Scene,
   Raycaster,
   SphereGeometry,
@@ -849,6 +848,10 @@ const isHeadlightMaterialName = (name: string) =>
 
 const isHeadlightLensMaterialName = (name: string) => /^head_lig$/i.test(name.trim());
 
+const isHeadlightBulbMaterialName = (name: string) => /^head light$/i.test(name.trim());
+
+const isFrontMarkerLightMaterialName = (name: string) => /^front light$/i.test(name.trim());
+
 const isWarmHeadlightAccentName = (name: string) =>
   /material\.005|textur01/i.test(name);
 
@@ -873,7 +876,6 @@ const makeHeadlightGlowTexture = () => {
 const refineMustangAppearance = (rig: CamryRig) => {
   const headlightGlowTex = makeHeadlightGlowTexture();
   const headlightGlowTargets: Mesh[] = [];
-  const headlightLensTargets: Mesh[] = [];
   const tunedMaterials = new Set<any>();
 
   rig.root.traverse((obj) => {
@@ -907,27 +909,44 @@ const refineMustangAppearance = (rig: CamryRig) => {
 
       if (!tunedMaterials.has(mat) && isGlassMaterialName(name)) {
         tunedMaterials.add(mat);
+        // The headlight cover uses the shared `Glass` material. Keep it clear
+        // and barely tinted so the warm lamp reads through it, rather than
+        // applying the dark cabin-window tint.
+        const isHeadlightGlass = /^Front_light/i.test(obj.name || '');
         if (mat instanceof MeshPhysicalMaterial) {
-          // Stable dark tinted automotive glass: glossy, subtly reflective,
-          // faintly transparent without expensive transmission sorting issues.
-          mat.color.setRGB(0.03, 0.05, 0.08);
-          mat.metalness = 0.0;
-          mat.roughness = 0.06;
-          mat.transmission = 0.0;
-          mat.thickness = 0.0;
-          mat.transparent = true;
-          mat.opacity = 0.38;
-          mat.envMapIntensity = 1.15;
-          mat.clearcoat = Math.max(mat.clearcoat ?? 0, 0.25);
-          mat.clearcoatRoughness = 0.08;
+          if (isHeadlightGlass) {
+            mat.color.set('#FFF3D6');
+            mat.metalness = 0.0;
+            mat.roughness = 0.05;
+            mat.transmission = 0.0;
+            mat.thickness = 0.0;
+            mat.transparent = true;
+            mat.opacity = 0.12;
+            mat.envMapIntensity = 1.15;
+            mat.clearcoat = Math.max(mat.clearcoat ?? 0, 0.25);
+            mat.clearcoatRoughness = 0.08;
+          } else {
+            // Stable dark tinted automotive glass: glossy, subtly reflective,
+            // faintly transparent without expensive transmission sorting issues.
+            mat.color.setRGB(0.03, 0.05, 0.08);
+            mat.metalness = 0.0;
+            mat.roughness = 0.06;
+            mat.transmission = 0.0;
+            mat.thickness = 0.0;
+            mat.transparent = true;
+            mat.opacity = 0.38;
+            mat.envMapIntensity = 1.15;
+            mat.clearcoat = Math.max(mat.clearcoat ?? 0, 0.25);
+            mat.clearcoatRoughness = 0.08;
+          }
           mat.depthWrite = false;
           mat.needsUpdate = true;
         } else if (mat instanceof MeshStandardMaterial) {
-          mat.color.setRGB(0.03, 0.05, 0.08);
+          mat.color.setRGB(isHeadlightGlass ? 1 : 0.03, isHeadlightGlass ? 0.95 : 0.05, isHeadlightGlass ? 0.84 : 0.08);
           mat.metalness = 0.0;
           mat.roughness = 0.08;
           mat.transparent = true;
-          mat.opacity = 0.4;
+          mat.opacity = isHeadlightGlass ? 0.12 : 0.28;
           mat.envMapIntensity = 1.1;
           mat.depthWrite = false;
           mat.needsUpdate = true;
@@ -937,18 +956,47 @@ const refineMustangAppearance = (rig: CamryRig) => {
       if (!tunedMaterials.has(mat) && isHeadlightMaterialName(name)) {
         tunedMaterials.add(mat);
         const isLens = isHeadlightLensMaterialName(name);
+        const isBulb = isHeadlightBulbMaterialName(name);
+        const isMarker = isFrontMarkerLightMaterialName(name);
         if (mat instanceof MeshStandardMaterial) {
-          // Warm vintage headlight glow; preserve lens textures where present.
-          // Lens surfaces are made clearly emissive so the bulbs read as lit.
+          // Lamp-first treatment based on actual GLB headlight assembly:
+          // - `Head Light` is the inner bulb/reflector surface -> primary warm emitter.
+          // - `head_lig` is the textured outer lens -> keep texture/detail, let inner lamp read.
+          // - `Front light` is a separate front marker/aux lamp -> warm but secondary.
           mat.emissive.set('#FFD27A');
-          mat.emissiveIntensity = isLens ? 3.2 : 1.7;
-          if (!mat.map) mat.color.set('#FFF0C8');
-          else if (isLens) mat.color.lerp(new Color('#FFF0C8'), 0.25);
+          if (isBulb) {
+            // Warm vintage halogen bulb: warm yellow-white core, not clipped white
+            // and clearly distinct from the silver reflector/housing.
+            mat.color.set('#FFD27A');
+            mat.emissiveIntensity = 2.2;
+            mat.roughness = Math.min(mat.roughness ?? 0.5, 0.32);
+            mat.metalness = Math.min(mat.metalness ?? 0, 0.02);
+            mat.side = DoubleSide;
+          } else if (isLens) {
+            // Keep the outer lens mostly transparent and reflective, preserving
+            // its texture/detail, but give it a faint warm tint so the cluster
+            // reads as a warm halogen lamp rather than white/silver glass.
+            if (mat.map) {
+              mat.color.set('#FFFFFF');
+            } else {
+              mat.color.set('#F7E4BE');
+            }
+            mat.emissiveIntensity = 0.9;
+            mat.transparent = true;
+            mat.opacity = 0.68;
+            mat.depthWrite = false;
+            mat.roughness = Math.min(mat.roughness ?? 0.6, 0.16);
+            mat.metalness = 0.0;
+          } else if (isMarker) {
+            mat.color.set('#FFF0C8');
+            mat.emissiveIntensity = 2.2;
+          } else {
+            mat.emissiveIntensity = 1.2;
+          }
           mat.toneMapped = false;
           mat.needsUpdate = true;
         }
         headlightGlowTargets.push(obj);
-        if (isLens) headlightLensTargets.push(obj);
       } else if (!tunedMaterials.has(mat) && isWarmHeadlightAccentName(name)) {
         tunedMaterials.add(mat);
         if (mat instanceof MeshStandardMaterial) {
@@ -957,111 +1005,69 @@ const refineMustangAppearance = (rig: CamryRig) => {
           mat.needsUpdate = true;
         }
       }
+
+      // The headlight reflector (`Object_170001_1`, material `Metal back`) is the
+      // frontmost visible part of each lamp in this model. Give only this mesh a
+      // subtle warm metallic cast (other `Metal back` meshes stay chrome) so the
+      // lamp reads warm without a global depth-test override.
+      if (obj.name === 'Object_170001_1' && /^metal back$/i.test(name) && mat instanceof MeshStandardMaterial) {
+        const reflector = mat.clone();
+        reflector.name = 'HeadLightReflectorWarm';
+        reflector.color.set('#7c6b48');
+        reflector.emissive.set('#FFD27A');
+        reflector.emissiveIntensity = 0.5;
+        reflector.metalness = 0.82;
+        reflector.roughness = 0.22;
+        reflector.toneMapped = false;
+        reflector.needsUpdate = true;
+        obj.material = reflector;
+      }
+
+      // `Front_light5_body` (detail02) is a near-opaque cover sitting in front of
+      // the bulb and reflector (x ≈ 1.99–2.01, opacity 0.93). It was masking the
+      // warm lamp behind it. Make it a warm, translucent lens so the halogen
+      // core reads through while the chrome housing stays intact.
+      if (obj.name === 'Front_light5_body' && /^detail02$/i.test(name) && mat instanceof MeshStandardMaterial) {
+        const cover = mat.clone();
+        cover.name = 'HeadLightWarmCover';
+        cover.color.set('#FFEBC4');
+        cover.emissive.set('#FFD27A');
+        cover.emissiveIntensity = 0.75;
+        cover.metalness = 0.0;
+        cover.roughness = 0.12;
+        cover.transparent = true;
+        cover.opacity = 0.38;
+        cover.depthWrite = false;
+        cover.toneMapped = false;
+        cover.needsUpdate = true;
+        obj.material = cover;
+      }
     }
   });
 
-  // Subtle glow sprites around headlight lens meshes (lightweight, no bloom).
-  const seen = new Set<string>();
-  for (const mesh of headlightGlowTargets) {
-    const key = mesh.name || mesh.uuid;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const box = new Box3().setFromObject(mesh);
-    if (box.isEmpty()) continue;
-    const size = box.getSize(new Vector3());
-    // Skip very large non-lens meshes if any share material naming.
-    if (Math.max(size.x, size.y, size.z) > 0.9) continue;
-    const center = box.getCenter(new Vector3());
+  // Warm atmospheric spill immediately around each lamp. The previous generic
+  // bounds-based loop skipped the paired lamp meshes (their z-span exceeds the
+  // size cutoff), so no spill was produced at the actual headlights. Place two
+  // identical, rig-attached sprites directly at the measured lamp centres.
+  for (const side of [-1, 1] as const) {
     const spriteMat = new SpriteMaterial({
       map: headlightGlowTex,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.3,
       depthWrite: false,
       blending: AdditiveBlending,
       color: new Color('#FFD27A'),
     });
     const sprite = new Sprite(spriteMat);
-    sprite.position.copy(rig.root.worldToLocal(center.clone()));
-    // Place glow slightly in front of lens (+X is forward in model space).
-    sprite.position.x += 0.03;
-    const s = Math.max(size.y, size.z) * 2.2 || 0.18;
-    sprite.scale.set(s, s, 1);
+    sprite.position.set(2.03, 0.6665, side * 0.7113);
+    sprite.scale.set(0.5, 0.5, 1);
+    sprite.name = `headlightWarmSpill_${side < 0 ? 'left' : 'right'}`;
     rig.root.add(sprite);
   }
 
   addHeadlightBeams(rig, headlightGlowTargets);
-  addHeadlightBulbIllumination(rig, headlightLensTargets.length ? headlightLensTargets : headlightGlowTargets);
 
   rig.root.updateMatrixWorld(true);
-};
-
-const addHeadlightBulbIllumination = (rig: CamryRig, lensMeshes: Mesh[]) => {
-  rig.root.updateMatrixWorld(true);
-
-  type LensPoint = { x: number; y: number; z: number; sx: number; sy: number; sz: number; score: number };
-  const candidates: LensPoint[] = [];
-  for (const mesh of lensMeshes) {
-    const box = new Box3().setFromObject(mesh);
-    if (box.isEmpty()) continue;
-    const min = rig.root.worldToLocal(box.min.clone());
-    const max = rig.root.worldToLocal(box.max.clone());
-    const cx = (min.x + max.x) / 2;
-    const cy = (min.y + max.y) / 2;
-    const cz = (min.z + max.z) / 2;
-    const sx = Math.abs(max.x - min.x);
-    const sy = Math.abs(max.y - min.y);
-    const sz = Math.abs(max.z - min.z);
-    // Likely front lamp lens: forward, around headlight height, compact size.
-    if (max.x < 1.2 || cy < 0.15 || cy > 1.2) continue;
-    if (Math.max(sx, sy, sz) > 0.9) continue;
-    candidates.push({ x: cx, y: cy, z: cz, sx, sy, sz, score: max.x });
-  }
-
-  const pickSide = (side: 'left' | 'right') => {
-    const filtered = candidates.filter((c) => (side === 'left' ? c.z < -0.12 : c.z > 0.12));
-    if (!filtered.length) return null;
-    filtered.sort((a, b) => b.score - a.score || Math.abs(b.x - a.x));
-    return filtered[0];
-  };
-
-  let left = pickSide('left');
-  let right = pickSide('right');
-  if (!left && !right && candidates.length) {
-    candidates.sort((a, b) => a.z - b.z);
-    left = candidates[0];
-    right = candidates[candidates.length - 1];
-  }
-  // Fallbacks near typical front headlight positions.
-  if (!left) left = { x: 2.0, y: 0.66, z: -0.52, sx: 0.12, sy: 0.12, sz: 0.12, score: 2.0 };
-  if (!right) right = { x: 2.0, y: 0.66, z: 0.52, sx: 0.12, sy: 0.12, sz: 0.12, score: 2.0 };
-
-  const addOne = (p: LensPoint, side: 'left' | 'right') => {
-    // Small emissive bulb surface positioned inside the lamp housing (slightly
-    // behind the front lens face) so the lens reads as illuminated.
-    const radius = MathUtils.clamp(Math.min(p.sy, p.sz) * 0.28 || 0.045, 0.035, 0.07);
-    const bulbGeo = new SphereGeometry(radius, 12, 10);
-    const bulbMat = new MeshStandardMaterial({
-      color: '#FFF3D6',
-      emissive: new Color('#FFD27A'),
-      emissiveIntensity: 4.5,
-      roughness: 0.25,
-      metalness: 0.0,
-      toneMapped: false,
-    });
-    const bulb = new Mesh(bulbGeo, bulbMat);
-    bulb.position.set(p.x - 0.035, p.y, p.z);
-    bulb.name = `headlightBulb_${side}`;
-    rig.root.add(bulb);
-
-    // Subtle local illumination around the front fascia (not lighting the hero).
-    const light = new PointLight(new Color('#FFD27A'), 0.22, 1.2, 2);
-    light.position.set(p.x - 0.02, p.y, p.z);
-    light.name = `headlightPoint_${side}`;
-    rig.root.add(light);
-  };
-
-  addOne(left, 'left');
-  addOne(right, 'right');
 };
 
 const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
@@ -1087,8 +1093,9 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
     if (frontX < 1.2 || cy < 0.15 || cy > 1.2) continue;
 
     if (spanZ > 0.6) {
-      // Single mesh spanning both headlights: place one beam per side.
-      const offset = Math.max(0.42, spanZ * 0.32);
+      // Single mesh spanning both headlights: place one beam per side at the
+      // measured lamp centres (z ≈ ±0.7113), not the wide housing centre.
+      const offset = Math.max(0.62, spanZ * 0.45);
       pushCandidate(new Vector3(frontX + 0.01, cy, Math.max(min.z + 0.08, cz - offset)), frontX);
       pushCandidate(new Vector3(frontX + 0.01, cy, Math.min(max.z - 0.08, cz + offset)), frontX);
     } else {
@@ -1106,9 +1113,16 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
   let left = pickSide('left');
   let right = pickSide('right');
 
-  // Fallbacks near typical Mustang headlight positions if detection is ambiguous
-  if (!left) left = { x: 2.02, y: 0.66, z: -0.52, score: 2.02 };
-  if (!right) right = { x: 2.02, y: 0.66, z: 0.52, score: 2.02 };
+  // Measured lamp centres from the active GLB (head_lig / Head Light meshes,
+  // split at the centreline): lens/bulb centre z ≈ ±0.7113, y ≈ 0.6665,
+  // front face x ≈ 1.985–2.014. Use these as the reliable origin so beams
+  // start inside the lamps, not at the grille/bumper.
+  const MEASURED_LAMP_Y = 0.6665;
+  const MEASURED_LAMP_Z = 0.7113;
+  const MEASURED_LAMP_X = 1.985;
+  // Fallbacks at the measured lamp centres if detection is ambiguous.
+  if (!left) left = { x: MEASURED_LAMP_X, y: MEASURED_LAMP_Y, z: -MEASURED_LAMP_Z, score: MEASURED_LAMP_X };
+  if (!right) right = { x: MEASURED_LAMP_X, y: MEASURED_LAMP_Y, z: MEASURED_LAMP_Z, score: MEASURED_LAMP_X };
 
   const debugEnabled =
     typeof window !== 'undefined' &&
@@ -1182,7 +1196,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
         }),
       );
       beam.rotation.z = Math.PI / 2;
-      beam.position.set(origin.x + length / 2 + 0.02, origin.y, origin.z);
+      beam.position.set(origin.x + length / 2 + 0.05, origin.y, origin.z);
       beam.renderOrder = 2;
       beam.name = `headlightBeam_${side}`;
       rig.root.add(beam);
@@ -1258,7 +1272,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
         color: new Color('#FFE3AD'),
       });
       const mesh = new Mesh(geo, mat);
-      mesh.position.set(origin.x + 0.01, origin.y, origin.z);
+      mesh.position.set(origin.x + 0.05, origin.y, origin.z);
       mesh.renderOrder = 2;
       mesh.name = `headlightBeam_${side}_${vertical ? 'v' : 'h'}`;
       rig.root.add(mesh);
