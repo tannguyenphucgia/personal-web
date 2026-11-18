@@ -13,6 +13,7 @@ import {
   AdditiveBlending,
   AmbientLight,
   Box3,
+  BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   Color,
@@ -21,6 +22,7 @@ import {
   DirectionalLight,
   DoubleSide,
   EquirectangularReflectionMapping,
+  Float32BufferAttribute,
   HemisphereLight,
   MathUtils,
   Mesh,
@@ -29,10 +31,10 @@ import {
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
-  PlaneGeometry,
   PMREMGenerator,
   Scene,
   Raycaster,
+  ShaderMaterial,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -1124,6 +1126,18 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
   if (!left) left = { x: MEASURED_LAMP_X, y: MEASURED_LAMP_Y, z: -MEASURED_LAMP_Z, score: MEASURED_LAMP_X };
   if (!right) right = { x: MEASURED_LAMP_X, y: MEASURED_LAMP_Y, z: MEASURED_LAMP_Z, score: MEASURED_LAMP_X };
 
+  // The headlights live on the suspended chassis, which carries pitch/roll/heave
+  // (the root only carries travel + yaw). Convert the detected origins from
+  // root-local to chassis-local, then parent the beams to the chassis so they
+  // tilt with the lamps during braking and settle with them on recovery.
+  const toChassisLocal = (p: BeamPoint): BeamPoint => {
+    const world = rig.root.localToWorld(new Vector3(p.x, p.y, p.z));
+    const local = rig.chassis.worldToLocal(world);
+    return { x: local.x, y: local.y, z: local.z, score: p.score };
+  };
+  left = toChassisLocal(left);
+  right = toChassisLocal(right);
+
   const debugEnabled =
     typeof window !== 'undefined' &&
     (new URLSearchParams(window.location.search).get('beamDebug') === '1' ||
@@ -1132,52 +1146,8 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
   const debugInfo: any[] = [];
   if (debugEnabled) (window as any).__headlightBeamDebugActive = true;
 
-  const makeBeamTexture = () => {
-    const w = 64;
-    const h = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      // Vertical texture: y=0 near headlight (narrow/bright), y=h far end (wide/faded)
-      const img = ctx.createImageData(w, h);
-      for (let y = 0; y < h; y++) {
-        const t = y / (h - 1); // 0 near lens, 1 far
-        // Longitudinal fade: brightest near lens, gradually fades outward
-        const along = Math.pow(1 - t, 1.65);
-        // Beam widens with distance
-        const halfWidth = 0.075 + t * 0.31; // in normalized coords (0..0.5)
-        for (let x = 0; x < w; x++) {
-          const nx = (x / (w - 1) - 0.5) * 2; // -1..1
-          const d = Math.abs(nx);
-          // Soft radial falloff with a brighter core
-          const edge = 1 - smoothstep(halfWidth * 0.5, halfWidth, d);
-          const core = 1 - smoothstep(0, halfWidth * 0.75, d);
-          const radial = Math.max(0, edge) * (0.5 + 0.5 * Math.max(0, core));
-          const a = MathUtils.clamp(along * radial * 1.35, 0, 1);
-          const i = (y * w + x) * 4;
-          // Warm yellow-white beam
-          img.data[i + 0] = 255;
-          img.data[i + 1] = 224;
-          img.data[i + 2] = 166;
-          img.data[i + 3] = Math.round(a * 255);
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-    }
-    const tex = new CanvasTexture(canvas);
-    tex.colorSpace = SRGBColorSpace;
-    tex.needsUpdate = true;
-    return tex;
-  };
-
-  const beamTexture = debugEnabled ? null : makeBeamTexture();
-
   const makeBeam = (origin: BeamPoint, side: 'left' | 'right') => {
-    const length = 2.9; // Short, lens-attached projection; avoid a detached far-end glow
-    const widthNear = 0.12;
-    const widthFar = 0.68;
+    const length = 4.0; // Lens-attached projection; enough reach through the slide
 
     if (debugEnabled) {
       const radiusNear = 0.09;
@@ -1199,7 +1169,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
       beam.position.set(origin.x + length / 2 + 0.05, origin.y, origin.z);
       beam.renderOrder = 2;
       beam.name = `headlightBeam_${side}`;
-      rig.root.add(beam);
+      rig.chassis.add(beam);
 
       const marker = new Mesh(
         new SphereGeometry(0.05, 16, 16),
@@ -1207,7 +1177,7 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
       );
       marker.position.set(origin.x, origin.y, origin.z);
       marker.name = `headlightOrigin_${side}`;
-      rig.root.add(marker);
+      rig.chassis.add(marker);
 
       const arrow = new Mesh(
         new ConeGeometry(0.06, 0.5, 12),
@@ -1216,10 +1186,10 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
       arrow.rotation.z = -Math.PI / 2; // local +Y -> +X
       arrow.position.set(origin.x + 0.35, origin.y, origin.z);
       arrow.name = `headlightDir_${side}`;
-      rig.root.add(arrow);
+      rig.chassis.add(arrow);
 
-      const originWorld = rig.root.localToWorld(new Vector3(origin.x, origin.y, origin.z));
-      const tipWorld = rig.root.localToWorld(new Vector3(origin.x + length + 0.02, origin.y, origin.z));
+      const originWorld = rig.chassis.localToWorld(new Vector3(origin.x, origin.y, origin.z));
+      const tipWorld = rig.chassis.localToWorld(new Vector3(origin.x + length + 0.02, origin.y, origin.z));
       debugInfo.push({
         side,
         originLocal: { x: +origin.x.toFixed(4), y: +origin.y.toFixed(4), z: +origin.z.toFixed(4) },
@@ -1231,55 +1201,90 @@ const addHeadlightBeams = (rig: CamryRig, headlightMeshes: Mesh[]) => {
       return;
     }
 
-    // Camera-visible approximation: two crossed textured planes extending forward
-    // along vehicle local +X from the verified headlight origin. Planes are fixed
-    // to the rig (follow vehicle) and project forward; cross shape keeps them
-    // visible from the homepage camera angles.
-    const makePlane = (vertical: boolean) => {
-      const geo = new PlaneGeometry(1, 1, 24, 1);
-      const pos = geo.attributes.position as any;
-      const uv = geo.attributes.uv as any;
-      // Build a tapered beam in local geometry: X = forward (0..length), Y/Z = width
-      for (let i = 0; i < pos.count; i++) {
-        const xN = pos.getX(i) + 0.5; // 0 (near/lens) .. 1 (far)
-        const yN = pos.getY(i); // -0.5 .. 0.5
-        const halfW = (widthNear + (widthFar - widthNear) * xN) / 2;
-        // The texture's vertical gradient must run along vehicle-forward X,
-        // not across the plane width. CanvasTexture is flipped on upload.
-        uv.setXY(i, yN + 0.5, 1 - xN);
-        pos.setX(i, xN * length);
-        if (vertical) {
-          pos.setY(i, yN * halfW * 2);
-          pos.setZ(i, 0);
-        } else {
-          pos.setY(i, 0);
-          pos.setZ(i, yN * halfW * 2);
-        }
+    // One unified beam per headlight: a single mesh of camera-facing elliptical
+    // slices with a soft radial gradient. Overlapping slices integrate into a
+    // continuous filled volume — no discrete shells, hard silhouettes or bands.
+    const slices = 40;
+    const positions: number[] = [];
+    const corners: number[] = [];
+    const alongs: number[] = [];
+    const indices: number[] = [];
+    const quadCorners = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ];
+    for (let s = 0; s < slices; s++) {
+      const t = s / (slices - 1);
+      const ease = t * t * (3 - 2 * t); // narrow at lens, smooth expansion
+      const radiusY = MathUtils.lerp(0.065, 0.54, ease);
+      const radiusZ = MathUtils.lerp(0.09, 0.81, ease);
+      const base = s * 4;
+      for (const [cx, cy] of quadCorners) {
+        // Local position carries axis + radii; the vertex shader billboards it.
+        positions.push(t * length, radiusY * cy, radiusZ * cx);
+        corners.push(cx, cy);
+        alongs.push(t);
       }
-      pos.needsUpdate = true;
-      uv.needsUpdate = true;
-      geo.computeVertexNormals();
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geo.setAttribute('aCorner', new Float32BufferAttribute(corners, 2));
+    geo.setAttribute('aAlong', new Float32BufferAttribute(alongs, 1));
+    geo.setIndex(indices);
 
-      const mat = new MeshBasicMaterial({
-        map: beamTexture!,
-        transparent: true,
-        opacity: 1.0,
-        depthWrite: false,
-        depthTest: true,
-        blending: AdditiveBlending,
-        side: DoubleSide,
-        toneMapped: false,
-        color: new Color('#FFE3AD'),
-      });
-      const mesh = new Mesh(geo, mat);
-      mesh.position.set(origin.x + 0.05, origin.y, origin.z);
-      mesh.renderOrder = 2;
-      mesh.name = `headlightBeam_${side}_${vertical ? 'v' : 'h'}`;
-      rig.root.add(mesh);
-    };
-
-    makePlane(true);
-    makePlane(false);
+    const mat = new ShaderMaterial({
+      uniforms: {
+        uColor: { value: new Color('#FFD27A') },
+        uOpacity: { value: 0.09 },
+      },
+      vertexShader: `
+        attribute vec2 aCorner;
+        attribute float aAlong;
+        varying vec2 vCorner;
+        varying float vAlong;
+        void main() {
+          vCorner = aCorner;
+          vAlong = aAlong;
+          vec4 center = modelViewMatrix * vec4(position.x, 0.0, 0.0, 1.0);
+          // View-space right/up offsets from the precomputed ellipse radii.
+          center.xy += vec2(position.z, position.y);
+          gl_Position = projectionMatrix * center;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vCorner;
+        varying float vAlong;
+        void main() {
+          // Broad cross-section: substantial light across most of the slice,
+          // feathering only near the rim. This fills the expanding volume rather
+          // than leaving a narrow core inside a faint pyramid.
+          float d = length(vCorner);
+          float disc = 1.0 - smoothstep(0.35, 1.0, d);
+          disc *= 0.85 + 0.15 * (1.0 - smoothstep(0.0, 0.45, d));
+          float ramp = smoothstep(0.0, 0.05, vAlong);
+          // Gradual attenuation across the final 40% — no premature flat cutoff.
+          float fade = 1.0 - smoothstep(0.6, 1.0, vAlong);
+          float a = disc * ramp * fade * uOpacity;
+          if (a < 0.001) discard;
+          gl_FragColor = vec4(uColor, a);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: AdditiveBlending,
+      side: DoubleSide,
+    });
+    const mesh = new Mesh(geo, mat);
+    mesh.position.set(origin.x + 0.05, origin.y, origin.z);
+    mesh.renderOrder = 2;
+    mesh.name = `headlightBeam_${side}`;
+    rig.chassis.add(mesh);
   };
 
   makeBeam(left, 'left');
