@@ -10,8 +10,8 @@ dist/
 .env.*
 !.env.example
 
-# Source 3D assets (large, not part of the build)
-assets/
+# Source 3D assets (large, not part of the build) — root folder only
+/assets/
 
 # OS / editor
 .DS_Store
