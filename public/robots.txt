@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://things-ive-made.example/sitemap-index.xml
+Sitemap: https://tan.vnjcc.com/sitemap-index.xml

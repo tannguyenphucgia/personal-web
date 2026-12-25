@@ -4,9 +4,9 @@ import vue from '@astrojs/vue';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-// Placeholder domain. Replace with the real production URL before deploying.
+// Production domain. The sitemap integration and canonical URLs derive from this.
 export default defineConfig({
-  site: 'https://things-ive-made.example',
+  site: 'https://tan.vnjcc.com',
   output: 'static',
   integrations: [vue(), mdx(), sitemap()],
 });

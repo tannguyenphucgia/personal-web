@@ -6,23 +6,25 @@ import { site } from '../data/site';
 const enjoy = [
   'Turning a messy spreadsheet into a tool that other people can actually use.',
   'Reports that run themselves, so the same question gets the same answer every time.',
-  'Small experiments with AI, mostly to see what it understands and what it only sounds like it does.',
-  'Odd little prototypes I build because I wanted to see if I could.',
+  'One source of truth for who is on which project, who is overbooked and where the gaps are.',
+  'Automating a manual reporting step out of existence. Deeply satisfying.',
 ];
 ---
 
-<BaseLayout title="About" description="A bit about me, what I enjoy building, and what I do when I'm not at a screen.">
+<BaseLayout
+  title="About"
+  description="About Tan: business analytics and digital transformation at Haskoning in Ho Chi Minh City. What I build, how I got here, and the old cars in between."
+>
   <section class="about-intro container">
     <p class="label muted">About</p>
     <h1 class="display about-title">Hi, I'm Tan.</h1>
     <div class="grid">
       <p class="lede col" style="--md: 8; --lg: 7">
-        I build things, mostly software and reporting systems at work, and whatever small projects
-        catch my interest on the side. I like the stage where something is half-useful and still
-        fun to poke at.
+        I'm Nguyen Phuc Gia Tan. Call me Tan. I do business analytics and digital transformation at
+        Haskoning in Ho Chi Minh City, where I build reporting and planning tools in Power BI and
+        SharePoint, and automate the steps nobody wants to do by hand.
       </p>
     </div>
-    <span class="placeholder-note">Placeholder copy. Rewrite in your own voice.</span>
   </section>
 
   <section class="section container" aria-labelledby="enjoy-title" data-reveal>
@@ -36,21 +38,21 @@ const enjoy = [
     </div>
   </section>
 
-  <section class="section container" aria-labelledby="outside-title" data-reveal>
+  <section class="section container" aria-labelledby="skills-title" data-reveal>
     <div class="grid">
       <div class="col" style="--md: 4; --lg: 3">
-        <h2 id="outside-title" class="label muted">Outside work</h2>
+        <h2 id="skills-title" class="label muted">Skills &amp; certificates</h2>
       </div>
-      <div class="col outside-copy" style="--md: 8; --lg: 7">
-        <p class="lede">
-          Vintage cars, motorcycles and watches. The kind of hobbies where the fun is in
-          understanding how a thing works, and in fixing it when it stops.
-        </p>
+      <div class="col prose" style="--md: 8; --lg: 7">
         <p>
-          Side ventures, travel and the personal stories that do not fit neatly anywhere else live on
-          the <a class="link" href="/play#beyond-the-screen">Play</a> page.
+          Power BI (data modelling, DAX, Power Query), Excel, SharePoint workflows, KPI design and
+          data-process design.
         </p>
-        <span class="placeholder-note">Placeholder copy. Replace with real interests.</span>
+        <p>English: TOEIC 970/990.</p>
+        <p>
+          Certificates: Microsoft Business Analyst Professional Certificate; Statistics for Business
+          Analytics and Data Science.
+        </p>
       </div>
     </div>
   </section>
@@ -73,6 +75,23 @@ const enjoy = [
           ))
         }
       </ol>
+    </div>
+  </section>
+
+  <section class="section container" aria-labelledby="outside-title" data-reveal>
+    <div class="grid">
+      <div class="col" style="--md: 4; --lg: 3">
+        <h2 id="outside-title" class="label muted">Outside work</h2>
+      </div>
+      <div class="col outside-copy" style="--md: 8; --lg: 7">
+        <p class="lede">Cars. Old ones especially.</p>
+        <p>
+          I like cars, classics most of all. Enough that I had a car built in 3D just to drive
+          across the homepage of this site.
+          More of that lives on the <a class="link" href="/play#beyond-the-screen">Play</a> page.
+        </p>
+        {/* TODO-TAN: replace this stub with a short real car story (what you drive or want to drive, a trip, a repair that went wrong) and a photo or two. */}
+      </div>
     </div>
   </section>
 
