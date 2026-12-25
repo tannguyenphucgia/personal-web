@@ -6,25 +6,27 @@ kind: article
 date: 2026-11-15
 status: Completed
 coverImage:
-  src: ../../assets/placeholders/beyond-cars-2.jpg
-  alt: Placeholder artwork standing in for a screenshot of the 3D Camry hero.
+  src: ../../assets/covers/cover-3d-hero.jpg
+  alt: "The 3D hero scene live on tan.vnjcc.com: the car arriving with headlights on."
 tags: [three.js, 3d, cars, animation]
 placeholder: false
 ---
 
-The hero of this site used to be a flat PNG of a car drifting into place. I replaced it with a real 3D scene: a 1986 Toyota Camry that drives in from a distance, drifts through a corner, parks, and leaves when you scroll.
+The hero of this site used to be a flat PNG of a car drifting into place. I replaced it with a real 3D scene: a car that drives in from a distance, drifts through a corner, parks, and leaves when you scroll.
 
-This is the story of that build. It is also the story of how a business analytics person ended up hand-building a car out of geometry.
+The title of this piece only tells the first half, so here is the whole arc up front. The first car in that scene was a 1986 Toyota Camry that I built in Three.js, entirely in code. Then I added a Blender workflow so the scene could load real model files. The car you see on the homepage today is a classic Mustang GLB with white stripes. The hand-built Camry is still in the code, and it is what the scene falls back on if the Mustang cannot load.
+
+This is the story of that build, in order. It is also the story of how a business analytics person ended up hand-building a car out of geometry.
 
 ## The car
 
-The Camry is procedural. `src/lib/camry3d.ts` builds a low-poly first-generation V10 sedan from Three.js geometry only: an extruded body and greenhouse, separate wheels on steering pivots, and canvas-generated textures for the TOYOTA grille badge and the headlights.
+The Camry is procedural, and that code is still in the repo. `src/lib/camry3d.ts` builds a low-poly first-generation V10 sedan from Three.js geometry only: an extruded body and greenhouse, separate wheels on steering pivots, and canvas-generated textures for the TOYOTA grille badge and the headlights.
 
 That was deliberate. No model files means nothing to license, nothing extra to download, and no surprises in the bundle. The car is a hand-built approximation, not a scan. It came out at about 10.5k triangles and roughly 1.3 ms per frame under software rendering, which is a phrase I now use in conversation more often than I expected to.
 
 ## Getting the shape right
 
-The first version had the proportions of a generic sedan, not a 1986 Camry. I rebuilt the geometry against reference photos of the real V10 and corrected nearly every dimension:
+The first version of the Camry had the proportions of a generic sedan, not a 1986 Camry. I rebuilt the geometry against reference photos of the real V10 and corrected nearly every dimension:
 
 - Length 4.62 → 4.45 m, width 1.62 → 1.69 m, height 1.44 → 1.375 m.
 - Front overhang 1.00 → 0.79 m and rear overhang 0.94 → 1.14 m, because the real car has a long rear deck.
@@ -65,7 +67,7 @@ The scene looked correct in the embedded browser and too small in regular Chrome
 
 The solver now enforces three constraints instead of one: the parked car's projected width, a hard vertical fit where the camera pulls back rather than cropping the car, and the route's start staying inside the canvas. The pitch is re-derived from the converged camera on each pass, so the result is deterministic. The breakpoint is re-read on every resize, with a `resize` listener as a backstop for the ResizeObserver.
 
-Measured width of the parked car, as a share of the viewport: 46.0% at 1920×1080, 1440×900, 1366×768 and 1280×720; 50% at 1024×768 and 768×1024; 62% at 375×667.
+That was measured with the Camry parked, before the Mustang arrived. Width of the parked car as a share of the viewport: 46.0% at 1920×1080, 1440×900, 1366×768 and 1280×720; 50% at 1024×768 and 768×1024; 62% at 375×667.
 
 ## Then Blender
 
@@ -82,10 +84,16 @@ Then I built a more detailed Camry in Blender 5.3 and exported it as a GLB:
 
 The GLB carries no lights or cameras, and every required node is present: `chassis`, `frontLeftSteer`, `frontRightSteer`, `wheelFL`, `wheelFR`, `wheelRL`, `wheelRR`. Arrival, drift, parking and departure were all verified against it.
 
+## Then the Mustang
+
+With the spec and the adapter in place, pointing the scene at a different car was a one-line change. So I did. I took a Sketchfab model of a 1965 Ford Mustang, rigged it to the same node names, exported it as a GLB, pointed the scene at it and made it the default. The version live today carries white stripes.
+
+It is a very different trade from a car made of code. The Mustang file is about 10.6 MB after optimizing, next to 104 KB for the Blender Camry. In return it has real bodywork, and I spent the next few days on the details that make the entrance read: warm halogen headlights with visible beams, a nose-dive and suspension settle as it brakes into its parked pose, and tyre smoke tuned for the homepage composition.
+
 ## Where it stands
 
-The scene is finished. Three.js is imported dynamically, so it arrives as its own async chunk of about 190 KB gzipped and the page never waits for it. The old 2D island is still in the repo as a fallback; nothing mounts it.
+The scene itself did not change for the swap. Same route, same drift, same departure. It asks for the Mustang GLB first, and falls back to the hand-built Camry if that fails, so a missing file means a different car drives in rather than an empty hero. If the 3D scene cannot start at all, a flat image of the Camry takes its place.
 
-{/* TODO-TAN: confirm which model the live hero ships today before this goes out. The scene loads a GLB when one is configured and falls back to the procedural Camry, so say here which car a visitor actually sees. */}
+Three.js is imported dynamically, so it arrives as its own async chunk of about 190 KB gzipped and the page never waits for it. The old 2D island is still in the repo as a fallback; nothing mounts it.
 
-The Camry was never meant to be a scanned asset or a licensed model. It is a low-poly car I built because I like old cars and wanted one on my own website. That felt like a good enough reason at the time. It still does.
+The Camry was never meant to be a scanned asset or a licensed model. It is a low-poly car I built because I like old cars and wanted one on my own website. That felt like a good enough reason at the time. It still does. The Mustang simply arrived later, with better headlights.

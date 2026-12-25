@@ -10,7 +10,7 @@ interface Props {
 }
 
 const { entry, index, headingLevel = 3 } = Astro.props;
-const { title, description, category, year, status, coverImage } = entry.data;
+const { title, description, category, year, yearLabel, status, coverImage } = entry.data;
 const Heading = `h${headingLevel}` as const;
 const number = `(${String(index + 1).padStart(3, '0')})`;
 ---
@@ -30,7 +30,7 @@ const number = `(${String(index + 1).padStart(3, '0')})`;
     <div class="card-meta meta">
       <span class="card-index">{number}</span>
       <span>{category}</span>
-      <span>{year}</span>
+      <span>{yearLabel ?? year}</span>
       <StatusBadge status={status} />
     </div>
     <Heading class="card-title">{title}</Heading>

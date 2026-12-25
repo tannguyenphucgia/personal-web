@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Page not found" description="This page does not exist.">
+  <meta slot="head" name="robots" content="noindex" />
   <section class="not-found container">
     <p class="label muted">404</p>
     <h1 class="display not-found-title">Nothing built here.</h1>

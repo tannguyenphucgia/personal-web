@@ -19,6 +19,7 @@ interface Props {
   backLabel: string;
   category: string;
   year: number;
+  yearLabel?: string;
   status?: 'Live' | 'Completed' | 'Tinkering' | 'Finished';
   coverImage: { src: ImageMetadata; alt: string };
   technologies?: string[];
@@ -35,6 +36,7 @@ const {
   backLabel,
   category,
   year,
+  yearLabel,
   status,
   coverImage,
   technologies = [],
@@ -62,7 +64,7 @@ const {
           </div>
           <div>
             <dt class="label muted">Year</dt>
-            <dd>{year}</dd>
+            <dd>{yearLabel ?? year}</dd>
           </div>
           {
             status && (

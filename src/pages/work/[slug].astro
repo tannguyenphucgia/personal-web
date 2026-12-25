@@ -13,13 +13,23 @@ export async function getStaticPaths() {
 
 const { entry, all } = Astro.props;
 const { Content } = await render(entry);
-const { title, description, category, year, status, coverImage, technologies, tags, placeholder } =
-  entry.data;
+const {
+  title,
+  description,
+  category,
+  year,
+  yearLabel,
+  status,
+  coverImage,
+  technologies,
+  tags,
+  placeholder,
+} = entry.data;
 
 const related = relatedWork(entry, all).map((item) => ({
   href: `/work/${item.id}`,
   title: item.data.title,
-  meta: `${item.data.category} · ${item.data.year}`,
+  meta: `${item.data.category} · ${item.data.yearLabel ?? item.data.year}`,
   coverImage: item.data.coverImage,
 }));
 ---
@@ -32,6 +42,7 @@ const related = relatedWork(entry, all).map((item) => ({
   backLabel="All work"
   category={category}
   year={year}
+  yearLabel={yearLabel}
   status={status}
   coverImage={coverImage}
   technologies={technologies}

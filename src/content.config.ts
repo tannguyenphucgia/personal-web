@@ -12,6 +12,9 @@ const work = defineCollection({
       description: z.string(),
       category: z.enum(['Digital Systems', 'Data & Reporting', 'Experiments']),
       year: z.number().int(),
+      // Optional display label for the year (e.g. "2025–2026"). `year` stays a
+      // number so it can still be sorted on; cards and detail pages show this.
+      yearLabel: z.string().optional(),
       status,
       coverImage: z.object({ src: image(), alt: z.string() }),
       featured: z.boolean().default(false),
