@@ -130,6 +130,9 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
     padding-top: clamp(1rem, 0.5rem + 3vh, 3rem);
     padding-bottom: clamp(0.75rem, 0.5rem + 1vh, 1.25rem);
     text-align: center;
+    /* Fill the first screen: hero band covers the viewport below the header. */
+    min-height: calc(100svh - var(--header-height));
+    grid-template-rows: auto 1fr;
   }
 
   .hero-copy {
@@ -167,6 +170,8 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
     width: min(100%, 60rem);
     display: grid;
     gap: 0.6rem;
+    /* Pin the car to the bottom of the full-height band. */
+    align-self: end;
     /* Let the car sit a touch lower in the band. */
     transform: translateY(clamp(0.75rem, 3vh, 2rem));
   }
