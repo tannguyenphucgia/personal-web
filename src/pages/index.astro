@@ -14,7 +14,6 @@ const latestPlay = (await getCollection('play'))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 3);
 
-const interests = ['Business analytics', 'Digital transformation', 'Power BI', 'Reporting automation', 'Resource planning', 'Classic cars'];
 const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
 ---
 
@@ -37,10 +36,6 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
           <HeroCar3D client:load />
         </div>
       </figure>
-
-      <ul class="hero-tags" aria-label="Interests">
-        {interests.map((item) => <li class="tag">{item}</li>)}
-      </ul>
     </div>
   </section>
 
@@ -133,7 +128,7 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
     justify-items: center;
     gap: clamp(1.25rem, 0.8rem + 2vh, 2.5rem);
     padding-top: clamp(1rem, 0.5rem + 3vh, 3rem);
-    padding-bottom: clamp(1.5rem, 1rem + 2vh, 2.5rem);
+    padding-bottom: clamp(0.75rem, 0.5rem + 1vh, 1.25rem);
     text-align: center;
   }
 
@@ -167,27 +162,13 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
     color: var(--color-on-navy);
   }
 
-  .hero-tags {
-    position: relative;
-    z-index: 2;
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-
-  .hero-band .tag {
-    border-color: rgb(255 255 255 / 0.35);
-    color: var(--color-on-navy);
-  }
-
   .hero-figure {
     margin: 0;
     width: min(100%, 60rem);
     display: grid;
     gap: 0.6rem;
+    /* Let the car sit a touch lower in the band. */
+    transform: translateY(clamp(0.75rem, 3vh, 2rem));
   }
 
   .hero-visual {
