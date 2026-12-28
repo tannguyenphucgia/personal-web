@@ -23,13 +23,13 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
   <section class="hero-band" aria-labelledby="hero-title" data-hero>
     <div class="container hero">
       <div class="hero-copy">
-        <p class="hero-badge">A personal archive — est. 2026</p>
         <h1 id="hero-title" class="display hero-title">I love <em>building</em> things.</h1>
         <p class="hero-sub">
-          I'm Tan, a business analytics and digital transformation guy at Haskoning in Ho Chi Minh City.<br />
-          I turn messy reports into tools people actually use, and I like old cars.
+          I enjoy finding value where others overlook it.<br />
+          Sometimes that's a messy dataset. Sometimes it's an inefficient business process.
+          Sometimes it's an old vehicle nobody wants anymore.
         </p>
-        <a class="btn hero-cta" href="/work">See the work</a>
+        <a class="link-arrow hero-cta" href="/work">See the work</a>
       </div>
 
       <figure class="hero-figure" aria-hidden="true">
@@ -145,11 +145,6 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
     gap: clamp(0.6rem, 0.4rem + 1vh, 1rem);
   }
 
-  .hero-badge {
-    font-size: var(--text-sm);
-    color: rgb(255 255 255 / 0.9);
-  }
-
   @media (min-width: 48rem) {
     .hero-title {
       white-space: nowrap;
@@ -169,8 +164,7 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
 
   .hero-cta {
     margin-top: 0.25rem;
-    background: var(--color-on-navy);
-    color: var(--color-navy);
+    color: var(--color-on-navy);
   }
 
   .hero-tags {

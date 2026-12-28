@@ -1,6 +1,6 @@
 export const site = {
-  // Real name, in Vietnamese order. Also used as the site title (<title>, og:site_name).
-  name: 'Nguyen Phuc Gia Tan',
+  // Short display name. Used as the site title (<title>, og:site_name).
+  name: 'Tan Nguyen',
   // Short name shown in the header.
   brand: 'Tan Nguyen',
   author: 'Nguyen Phuc Gia Tan',
@@ -14,6 +14,7 @@ export const site = {
     linkedin: 'https://www.linkedin.com/in/npgiatan/',
   },
   nav: [
+    { href: '/', label: 'Home' },
     { href: '/work', label: 'Work' },
     { href: '/play', label: 'Play' },
     { href: '/about', label: 'About' },
