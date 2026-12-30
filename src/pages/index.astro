@@ -5,7 +5,7 @@ import ProjectCard from '../components/work/ProjectCard.astro';
 import StatusBadge from '../components/ui/StatusBadge.astro';
 import { sortWork } from '../lib/related';
 import { site } from '../data/site';
-import HeroCar3D from '../components/islands/HeroCar3D.vue';
+import HeroSplit from '../components/islands/HeroSplit.vue';
 
 const featuredWork = sortWork((await getCollection('work')).filter((e) => e.data.featured));
 
@@ -13,29 +13,21 @@ const latestPlay = (await getCollection('play'))
   .filter((e) => !e.data.draft)
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 3);
-
-const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
 ---
 
 <BaseLayout title={site.name}>
-  <link slot="head" rel="preload" href={heroModelUrl} as="fetch" crossorigin="anonymous" />
-  <section class="hero-band" aria-labelledby="hero-title" data-hero>
-    <div class="container hero">
-      <div class="hero-copy">
-        <h1 id="hero-title" class="display hero-title">I love <em>building</em> things.</h1>
-        <p class="hero-sub">
-          I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and
-          digitalize processes.<br />
-          I like bringing old things back to life, including company workflows.
-        </p>
-        <a class="link-arrow hero-cta" href="/work">See the work</a>
-      </div>
+  <link slot="head" rel="preload" href="/images/hero/hero-corporate.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-personal.webp" as="image" />
+  <HeroSplit client:load />
 
-      <figure class="hero-figure" aria-hidden="true">
-        <div class="hero-visual">
-          <HeroCar3D client:load />
-        </div>
-      </figure>
+  <section class="hero-copy-mobile" aria-hidden="false">
+    <div class="container">
+      <h2 class="heading-xl">I love <em>building</em> things.</h2>
+      <p class="hero-copy-mobile-sub">
+        I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and
+        digitalize processes. I like bringing old things back to life, including company workflows.
+      </p>
+      <a class="link-arrow" href="/work">See the work</a>
     </div>
   </section>
 
@@ -110,86 +102,32 @@ const heroModelUrl = '/models/classic-mustang-white-stripes.glb';
 </BaseLayout>
 
 <style>
-  .hero-band {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    background: radial-gradient(
-      ellipse 70% 80% at 50% 40%,
-      var(--color-hero) 0%,
-      var(--color-navy) 45%,
-      #0d2124 100%
-    );
-    color: var(--color-on-navy);
+  /* Mobile-only hero copy (the split hero hides its overlay copy under 48rem). */
+  .hero-copy-mobile {
+    display: none;
   }
 
-  .hero {
-    display: grid;
-    justify-items: center;
-    gap: clamp(1.25rem, 0.8rem + 2vh, 2.5rem);
-    padding-top: clamp(1rem, 0.5rem + 3vh, 3rem);
-    padding-bottom: clamp(0.75rem, 0.5rem + 1vh, 1.25rem);
-    text-align: center;
-    /* Fill the first screen: hero band covers the viewport below the header. */
-    min-height: calc(100svh - var(--header-height));
-    grid-template-rows: auto 1fr;
-  }
-
-  .hero-copy {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    justify-items: center;
-    gap: clamp(0.6rem, 0.4rem + 1vh, 1rem);
-  }
-
-  @media (min-width: 48rem) {
-    .hero-title {
-      white-space: nowrap;
+  @media (max-width: 47.99rem) {
+    .hero-copy-mobile {
+      display: block;
+      padding-block: 2.5rem 1rem;
     }
-  }
 
-  .hero-title em {
-    font-style: italic;
-    color: var(--color-accent);
-  }
+    .hero-copy-mobile .container {
+      display: grid;
+      gap: 0.9rem;
+      justify-items: start;
+    }
 
-  .hero-sub {
-    font-size: var(--text-md);
-    line-height: 1.45;
-    color: rgb(233 223 200 / 0.95);
-  }
+    .hero-copy-mobile em {
+      font-style: italic;
+      color: var(--color-brown);
+    }
 
-  .hero-cta {
-    margin-top: 0.25rem;
-    color: var(--color-on-navy);
-  }
-
-  .hero-figure {
-    margin: 0;
-    width: min(100%, 60rem);
-    display: grid;
-    gap: 0.6rem;
-    /* Pin the car to the bottom of the full-height band. */
-    align-self: end;
-    /* Let the car sit a touch lower in the band. */
-    transform: translateY(clamp(0.75rem, 3vh, 2rem));
-  }
-
-  .hero-visual {
-    position: relative;
-    width: min(100%, 60rem);
-    /*
-     * The 3D canvas spans the full viewport width, so the slot has to grow
-     * with the viewport width as well as its height: a wide but short slot
-     * would crop the car off the top of the frame.
-     */
-    height: clamp(200px, max(36vh, 25vw), 600px);
-  }
-
-  .hero-band .hero-caption {
-    color: rgb(233 223 200 / 0.85);
-    text-align: center;
+    .hero-copy-mobile-sub {
+      font-size: var(--text-md);
+      line-height: 1.5;
+    }
   }
 
   .section-head {
