@@ -114,4 +114,31 @@ const { title, description, kicker, heroTitle, chips = [], coverImage } = Astro.
     opacity: 0.25;
     margin: 3rem 0;
   }
+
+  .showcase-prose table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--text-sm);
+    margin: 1.2rem 0;
+  }
+
+  .showcase-prose th {
+    background: var(--color-navy);
+    color: var(--color-on-navy);
+    text-align: left;
+    padding: 0.6rem 0.9rem;
+    font-weight: 600;
+  }
+
+  .showcase-prose td {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.6rem 0.9rem;
+    vertical-align: top;
+    text-align: left;
+  }
+
+  .showcase-prose td:first-child {
+    font-weight: 600;
+    white-space: nowrap;
+  }
 </style>
