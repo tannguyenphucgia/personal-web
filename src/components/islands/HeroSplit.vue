@@ -22,7 +22,7 @@
                 v-for="n in 3"
                 :key="'pp' + n"
                 class="hs-stream hs-stream-warm"
-                :style="streamStyle(n, 60.5, 45.1)"
+                :style="streamStyle(n, 61, 45.2)"
               ></span>
             </div>
           </div>
@@ -44,13 +44,13 @@
           <div class="hs-par" :style="parStyle">
             <div class="hs-breathe">
               <img src="/images/hero/hero-corporate.webp" alt="" draggable="false" />
-              <span class="hs-eye" style="left: 48.2%; top: 43.1%"></span>
-              <span class="hs-eye" style="left: 52.1%; top: 43.1%"></span>
+              <span class="hs-eye" style="left: 48.4%; top: 43.1%"></span>
+              <span class="hs-eye" style="left: 52.9%; top: 43.1%"></span>
               <span
                 v-for="n in 3"
                 :key="'cp' + n"
                 class="hs-stream hs-stream-cool"
-                :style="streamStyle(n, 60.6, 45.1)"
+                :style="streamStyle(n, 61, 45.2)"
               ></span>
             </div>
           </div>
@@ -77,13 +77,7 @@
         aria-valuemax="94"
         @pointerdown="startDrag"
         @keydown="onKey"
-      >
-        <span class="hs-knob" aria-hidden="true">
-          <svg width="18" height="12" viewBox="0 0 18 12" fill="none">
-            <path d="M5 1 1 6l4 5M13 1l4 5-4 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-      </div>
+      ></div>
     </div>
   </section>
 </template>
@@ -196,13 +190,15 @@ onBeforeUnmount(() => resetParallax());
   transition: clip-path 300ms var(--ease-out);
 }
 
-/* A 16:9 scene that always covers the stage, so % coordinates stay glued to the artwork. */
+/* A 16:9 scene that always covers the stage, so % coordinates stay glued to the artwork.
+   Slightly oversized and nudged left so the character's face center (50.65% of the art)
+   sits exactly under the divider's default 50% position. */
 .hs-scene {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
-  width: max(100%, calc(var(--hero-h) * 1.77778));
+  transform: translate(calc(-50% - 0.65%), -50%);
+  width: max(101.5%, calc(var(--hero-h) * 1.77778));
   aspect-ratio: 16 / 9;
 }
 
@@ -396,29 +392,8 @@ onBeforeUnmount(() => resetParallax());
   inset: 0 -22px;
 }
 
-.hs-knob {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-navy);
-  box-shadow:
-    0 0 0 2px rgb(25 58 62 / 0.35),
-    0 2px 10px rgb(0 0 0 / 0.3);
-}
-
 .hs-divider:focus-visible {
-  outline: none;
-}
-
-.hs-divider:focus-visible .hs-knob {
-  outline: 2px solid var(--color-on-navy);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
