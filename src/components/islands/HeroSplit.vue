@@ -56,7 +56,7 @@
                 v-for="n in 3"
                 :key="'cv' + n"
                 class="hs-wisp"
-                :style="puffStyle(n + 1, 50.7, 50.8)"
+                :style="puffStyle(n + 1, 50.7, 58.3)"
               ></span>
             </div>
           </div>
