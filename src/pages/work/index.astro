@@ -22,66 +22,26 @@ const projects = sortWork(await getCollection('work'));
   <section class="section container" aria-labelledby="archive-title" data-reveal>
     <div class="section-head">
       <h2 id="archive-title" class="label">Project archive</h2>
-      <div class="carousel-controls" role="group" aria-label="Browse projects">
-        <button type="button" class="carousel-button" data-prev aria-label="Previous projects">
-          <span aria-hidden="true">←</span>
-        </button>
-        <button type="button" class="carousel-button" data-next aria-label="Next projects">
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
     </div>
 
-    <div class="carousel" data-carousel>
-      <ul class="carousel-track" data-track tabindex="0" aria-label="Projects, scrollable">
-        {
-          projects.map((entry, index) => (
-            <li class="carousel-item">
-              <ProjectCard entry={entry} index={index} headingLevel={2} />
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+    <ul class="work-grid">
+      {
+        projects.map((entry, index) => (
+          <li>
+            <ProjectCard entry={entry} index={index} headingLevel={2} />
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
   <section class="container closing" aria-labelledby="play-link-title" data-reveal>
     <h2 id="play-link-title" class="label muted">Not everything is on this list</h2>
     <p class="heading-lg">
-      Small experiments and things outside the screen are over on
-      <a class="link" href="/play">Play</a>.
+      Small experiments and things outside the screen are over on&nbsp;<a class="link" href="/play">Play</a>.
     </p>
   </section>
 </BaseLayout>
-
-<script>
-  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
-    const track = root.querySelector<HTMLElement>('[data-track]');
-    const section = root.closest('section');
-    const prev = section?.querySelector<HTMLButtonElement>('[data-prev]');
-    const next = section?.querySelector<HTMLButtonElement>('[data-next]');
-    if (!track || !prev || !next) return;
-
-    const pageSize = () => {
-      const item = track.querySelector<HTMLElement>('.carousel-item');
-      if (!item) return track.clientWidth;
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-      return item.getBoundingClientRect().width + gap;
-    };
-
-    const update = () => {
-      const maxScroll = track.scrollWidth - track.clientWidth;
-      prev.disabled = track.scrollLeft <= 2;
-      next.disabled = track.scrollLeft >= maxScroll - 2;
-    };
-
-    prev.addEventListener('click', () => track.scrollBy({ left: -pageSize(), behavior: 'smooth' }));
-    next.addEventListener('click', () => track.scrollBy({ left: pageSize(), behavior: 'smooth' }));
-    track.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update, { passive: true });
-    update();
-  });
-</script>
 
 <style>
   .archive-head {
@@ -104,69 +64,22 @@ const projects = sortWork(await getCollection('work'));
     border-bottom: 1px solid var(--color-line);
   }
 
-  .carousel-controls {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .carousel-button {
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 999px;
-    background: transparent;
-    cursor: pointer;
-    font-size: var(--text-md);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition:
-      background var(--duration-base) var(--ease-out),
-      color var(--duration-base) var(--ease-out);
-  }
-
-  .carousel-button:hover:not(:disabled),
-  .carousel-button:focus-visible {
-    background: var(--color-text);
-    color: var(--color-bg);
-  }
-
-  .carousel-button:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  .carousel-track {
+  .work-grid {
     list-style: none;
     padding: 0;
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 85%;
-    gap: var(--gap);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-  }
-
-  .carousel-track::-webkit-scrollbar {
-    display: none;
-  }
-
-  .carousel-item {
-    scroll-snap-align: start;
-    min-width: 0;
+    gap: clamp(2.5rem, 1.5rem + 3vw, 4rem) var(--gap);
   }
 
   @media (min-width: 48rem) {
-    .carousel-track {
-      grid-auto-columns: calc((100% - var(--gap)) / 2);
+    .work-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (min-width: 64rem) {
-    .carousel-track {
-      grid-auto-columns: calc((100% - 2 * var(--gap)) / 3);
+    .work-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
