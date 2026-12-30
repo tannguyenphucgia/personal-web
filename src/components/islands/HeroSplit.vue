@@ -12,42 +12,8 @@
       @pointermove="onParallax"
       @pointerleave="resetParallax"
     >
-      <!-- Corporate world (base layer, revealed on the right) -->
+      <!-- Personal world (base layer, revealed on the right) -->
       <div class="hs-layer">
-        <div class="hs-scene">
-          <div class="hs-par" :style="parStyle">
-            <div class="hs-breathe">
-              <img src="/images/hero/hero-corporate.webp" alt="" draggable="false" />
-              <span class="hs-eye" style="left: 48.6%; top: 44.9%"></span>
-              <span class="hs-eye" style="left: 53%; top: 45.2%"></span>
-              <span
-                v-for="n in 6"
-                :key="'cp' + n"
-                class="hs-puff hs-puff-cool"
-                :style="puffStyle(n, 61.2, 44.6)"
-              ></span>
-              <span
-                v-for="n in 3"
-                :key="'cv' + n"
-                class="hs-wisp"
-                :style="puffStyle(n + 1, 50.7, 49.5)"
-              ></span>
-            </div>
-          </div>
-        </div>
-        <div class="hs-copy hs-copy-corp">
-          <h1 class="display hs-title">I love <em>building</em> things.</h1>
-          <p class="hs-sub">
-            I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and
-            digitalize processes. I like bringing old things back to life, including company
-            workflows.
-          </p>
-          <a class="link-arrow hs-cta" href="/work">See the work</a>
-        </div>
-      </div>
-
-      <!-- Personal world (top layer, revealed on the left) -->
-      <div class="hs-layer hs-layer-top" :style="{ clipPath: clip }">
         <div class="hs-scene">
           <div class="hs-par" :style="parStyle">
             <div class="hs-breathe">
@@ -62,6 +28,40 @@
           </div>
         </div>
         <div class="hs-copy hs-copy-pers">
+          <h1 class="display hs-title">I love <em>building</em> things.</h1>
+          <p class="hs-sub">
+            I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and
+            digitalize processes. I like bringing old things back to life, including company
+            workflows.
+          </p>
+          <a class="link-arrow hs-cta" href="/work">See the work</a>
+        </div>
+      </div>
+
+      <!-- Corporate world (top layer, revealed on the left) -->
+      <div class="hs-layer hs-layer-top" :style="{ clipPath: clip }">
+        <div class="hs-scene">
+          <div class="hs-par" :style="parStyle">
+            <div class="hs-breathe">
+              <img src="/images/hero/hero-corporate.webp" alt="" draggable="false" />
+              <span class="hs-eye" style="left: 48.7%; top: 46.4%"></span>
+              <span class="hs-eye" style="left: 52.9%; top: 46.7%"></span>
+              <span
+                v-for="n in 6"
+                :key="'cp' + n"
+                class="hs-puff hs-puff-cool"
+                :style="puffStyle(n, 61.2, 44.6)"
+              ></span>
+              <span
+                v-for="n in 3"
+                :key="'cv' + n"
+                class="hs-wisp"
+                :style="puffStyle(n + 1, 50.7, 50.8)"
+              ></span>
+            </div>
+          </div>
+        </div>
+        <div class="hs-copy hs-copy-corp">
           <h1 class="display hs-title" aria-hidden="true">I love <em>building</em> things.</h1>
           <p class="hs-sub" aria-hidden="true">
             I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and

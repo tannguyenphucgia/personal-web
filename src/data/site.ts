@@ -14,7 +14,6 @@ export const site = {
     linkedin: 'https://www.linkedin.com/in/npgiatan/',
   },
   nav: [
-    { href: '/', label: 'Home' },
     { href: '/work', label: 'Work' },
     { href: '/play', label: 'Play' },
     { href: '/about', label: 'About' },
