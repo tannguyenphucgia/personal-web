@@ -197,7 +197,7 @@ onBeforeUnmount(() => resetParallax());
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(calc(-50% - 0.65%), -50%);
+  transform: translate(calc(-50% - 0.65%), calc(-50% - 2.2%));
   width: max(101.5%, calc(var(--hero-h) * 1.77778));
   aspect-ratio: 16 / 9;
 }
@@ -325,8 +325,8 @@ onBeforeUnmount(() => resetParallax());
   z-index: 3;
   left: clamp(1.25rem, 4vw, 4.5rem);
   top: clamp(1.5rem, 7vh, 5rem);
-  max-width: 24rem;
   display: grid;
+  grid-template-columns: max-content;
   gap: 1rem;
   justify-items: start;
 }
@@ -350,6 +350,7 @@ onBeforeUnmount(() => resetParallax());
 .hs-title {
   font-size: clamp(2.5rem, 1.6rem + 3.2vw, 4.5rem);
   line-height: 0.95;
+  white-space: nowrap;
 }
 
 .hs-title em {
@@ -359,7 +360,9 @@ onBeforeUnmount(() => resetParallax());
 .hs-sub {
   font-size: var(--text-md);
   line-height: 1.5;
-  max-width: 30ch;
+  /* stretch exactly as wide as the one-line headline above */
+  width: 0;
+  min-width: 100%;
 }
 
 .hs-cta {
