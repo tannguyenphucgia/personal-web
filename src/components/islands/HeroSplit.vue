@@ -19,10 +19,10 @@
             <div class="hs-breathe">
               <img src="/images/hero/hero-personal.webp" alt="" draggable="false" />
               <span
-                v-for="n in 6"
+                v-for="n in 3"
                 :key="'pp' + n"
-                class="hs-puff hs-puff-warm"
-                :style="puffStyle(n, 61.1, 44.4)"
+                class="hs-stream hs-stream-warm"
+                :style="streamStyle(n, 60.5, 45.1)"
               ></span>
             </div>
           </div>
@@ -44,19 +44,13 @@
           <div class="hs-par" :style="parStyle">
             <div class="hs-breathe">
               <img src="/images/hero/hero-corporate.webp" alt="" draggable="false" />
-              <span class="hs-eye" style="left: 47.7%; top: 44.8%"></span>
-              <span class="hs-eye" style="left: 53.2%; top: 45%"></span>
-              <span
-                v-for="n in 6"
-                :key="'cp' + n"
-                class="hs-puff hs-puff-cool"
-                :style="puffStyle(n, 60.4, 44.3)"
-              ></span>
+              <span class="hs-eye" style="left: 48.2%; top: 43.1%"></span>
+              <span class="hs-eye" style="left: 52.1%; top: 43.1%"></span>
               <span
                 v-for="n in 3"
-                :key="'cv' + n"
-                class="hs-wisp"
-                :style="puffStyle(n + 1, 50, 53.9)"
+                :key="'cp' + n"
+                class="hs-stream hs-stream-cool"
+                :style="streamStyle(n, 60.6, 45.1)"
               ></span>
             </div>
           </div>
@@ -109,17 +103,17 @@ const parStyle = computed(() => ({
   transform: `translate3d(${par.value.x}px, ${par.value.y}px, 0)`,
 }));
 
-/* Deterministic pseudo-random smoke variation per puff. */
-function puffStyle(n: number, x: number, y: number) {
-  const drift = [14, -10, 22, -16, 8, 18][n % 6];
-  const dur = 5.6 + (n % 4) * 0.9;
-  const delay = n * 1.15;
+/* Deterministic pseudo-random smoke variation per stream. */
+function streamStyle(n: number, x: number, y: number) {
+  const sway = [5, -4, 7][n % 3];
+  const dur = 3.8 + (n % 3) * 0.7;
+  const delay = (n - 1) * 1.3;
   return {
     left: x + '%',
-    top: y + '%',
-    '--dx': drift + 'px',
-    animationDuration: dur + 's',
-    animationDelay: delay + 's',
+    top: y - 20 + '%',
+    '--sw': sway + 'deg',
+    animationDuration: dur + 's, ' + (dur * 0.6).toFixed(2) + 's',
+    animationDelay: delay + 's, 0s',
   };
 }
 
@@ -245,83 +239,87 @@ onBeforeUnmount(() => resetParallax());
 /* Robot eyes: slow red pulse over the visor. */
 .hs-eye {
   position: absolute;
-  width: 1.1%;
+  width: 1.3%;
   aspect-ratio: 1;
-  margin: -0.55% 0 0 -0.55%;
+  margin: -0.65% 0 0 -0.65%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 90 60 / 0.9) 0%, rgb(255 60 40 / 0.35) 45%, transparent 70%);
-  filter: blur(1px);
+  background: radial-gradient(circle, rgb(255 140 90 / 1) 0%, rgb(255 70 45 / 0.6) 42%, transparent 72%);
+  box-shadow: 0 0 14px 2px rgb(255 80 50 / 0.55);
+  filter: blur(0.5px);
   animation: hs-eye-pulse 4.4s ease-in-out infinite;
 }
 
 @keyframes hs-eye-pulse {
   0%,
   100% {
-    opacity: 0.25;
-    transform: scale(0.9);
+    opacity: 0.5;
+    transform: scale(0.92);
   }
   50% {
     opacity: 1;
-    transform: scale(1.25);
+    transform: scale(1.3);
   }
 }
 
-/* Cigarette smoke. */
-.hs-puff,
-.hs-wisp {
+/* Cigarette smoke: a rising, swaying ribbon. */
+.hs-stream {
   position: absolute;
-  width: 2%;
-  aspect-ratio: 1;
-  margin: -1% 0 0 -1%;
-  border-radius: 50%;
+  width: 0.5%;
+  height: 20%;
+  margin-left: -0.25%;
+  border-radius: 999px;
+  transform-origin: 50% 100%;
   opacity: 0;
-  filter: blur(5px);
-  animation-name: hs-smoke;
-  animation-timing-function: ease-out;
-  animation-iteration-count: infinite;
+  filter: blur(2.5px);
+  animation-name: hs-smoke-rise, hs-smoke-sway;
+  animation-timing-function: ease-out, ease-in-out;
+  animation-iteration-count: infinite, infinite;
   will-change: transform, opacity;
 }
 
-.hs-puff-cool {
-  background: radial-gradient(circle, rgb(233 223 200 / 0.5) 0%, transparent 70%);
+.hs-stream-cool {
+  background: linear-gradient(
+    to top,
+    rgb(233 223 200 / 0.75) 0%,
+    rgb(233 223 200 / 0.4) 45%,
+    transparent 95%
+  );
 }
 
-.hs-puff-warm {
-  background: radial-gradient(circle, rgb(255 252 240 / 0.55) 0%, rgb(120 95 50 / 0.12) 45%, transparent 70%);
+.hs-stream-warm {
+  background: linear-gradient(
+    to top,
+    rgb(255 252 240 / 0.8) 0%,
+    rgb(200 180 140 / 0.4) 45%,
+    transparent 95%
+  );
 }
 
-.hs-wisp {
-  width: 1.2%;
-  margin: -0.6% 0 0 -0.6%;
-  background: radial-gradient(circle, rgb(233 223 200 / 0.3) 0%, transparent 70%);
-  animation-name: hs-smoke-small;
-}
-
-@keyframes hs-smoke {
+@keyframes hs-smoke-rise {
   0% {
-    transform: translate(0, 0) scale(0.35);
-    opacity: 0;
-  }
-  14% {
-    opacity: 0.55;
-  }
-  100% {
-    transform: translate(var(--dx, 16px), -1300%) scale(1.6);
-    opacity: 0;
-  }
-}
-
-@keyframes hs-smoke-small {
-  0% {
-    transform: translate(0, 0) scale(0.3);
+    transform: scaleY(0.1) scaleX(0.7);
     opacity: 0;
   }
   18% {
-    opacity: 0.35;
+    opacity: 0.8;
+  }
+  70% {
+    transform: scaleY(0.95) scaleX(1);
+    opacity: 0.55;
   }
   100% {
-    transform: translate(var(--dx, 10px), -700%) scale(1);
+    transform: scaleY(1.1) scaleX(1.25) translateY(-10%);
     opacity: 0;
+  }
+}
+
+@keyframes hs-smoke-sway {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: var(--sw, 5deg);
   }
 }
 
@@ -438,8 +436,7 @@ onBeforeUnmount(() => resetParallax());
 @media (prefers-reduced-motion: reduce) {
   .hs-breathe,
   .hs-eye,
-  .hs-puff,
-  .hs-wisp {
+  .hs-stream {
     animation: none !important;
   }
 
@@ -447,8 +444,7 @@ onBeforeUnmount(() => resetParallax());
     opacity: 0.8;
   }
 
-  .hs-puff,
-  .hs-wisp {
+  .hs-stream {
     display: none;
   }
 }
