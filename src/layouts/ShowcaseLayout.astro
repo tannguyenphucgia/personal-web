@@ -141,4 +141,73 @@ const { title, description, kicker, heroTitle, chips = [], coverImage } = Astro.
     font-weight: 600;
     white-space: nowrap;
   }
+
+  /* Shared showcase components (used from MDX bodies) */
+  .cs-blurnote {
+    font-size: var(--text-sm);
+    color: var(--color-brown);
+    font-style: italic;
+  }
+
+  .cs-pipe {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 1.6rem 0 0.5rem;
+    counter-reset: csstep;
+  }
+
+  .cs-step {
+    flex: 1 1 200px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    padding: 1rem 0.9rem 0.9rem;
+    margin: -0.5px;
+  }
+
+  .cs-step::before {
+    counter-increment: csstep;
+    content: counter(csstep, decimal-leading-zero);
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    color: var(--color-brown);
+    display: block;
+  }
+
+  .cs-step b {
+    display: block;
+    font-size: 0.95rem;
+    margin: 0.1rem 0 0.4rem;
+  }
+
+  .cs-step span {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    display: block;
+  }
+
+  .cs-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.1rem;
+    margin: 1.4rem 0;
+  }
+
+  .cs-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+
+  .cs-card h4 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+    font-family: var(--font-sans);
+  }
+
+  .cs-card p {
+    font-size: var(--text-sm);
+    margin: 0;
+    color: var(--color-muted);
+  }
 </style>

@@ -13,8 +13,8 @@ const projects = sortWork(await getCollection('work'));
     <h1 class="display archive-title">Things I've built.</h1>
     <div class="grid archive-intro">
       <p class="lede col" style="--md: 7; --lg: 6">
-        Systems, reports and experiments.<br />
-        Some are tidy, some are messy, and all of them taught me something.
+        Systems, reports and workflows.<br />
+        Basically, things I genuinely enjoy building, and somehow convinced people to pay me for.
       </p>
     </div>
   </section>
@@ -45,9 +45,14 @@ const projects = sortWork(await getCollection('work'));
 
 <style>
   .archive-head {
-    padding-top: clamp(3rem, 2rem + 4vw, 6rem);
+    padding-top: clamp(1.75rem, 1.25rem + 1.5vw, 3rem);
     display: grid;
     gap: 1.5rem;
+  }
+
+  /* Tighter than the global section spacing so the first project row is visible on load. */
+  .section {
+    padding-block: clamp(1.75rem, 1.25rem + 1.5vw, 3rem) var(--section-space);
   }
 
   .archive-intro {

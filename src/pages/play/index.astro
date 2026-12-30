@@ -29,9 +29,10 @@ const sections = [
 <BaseLayout title="Play" description="Small experiments, unfinished ideas and things I build simply because they seem interesting.">
   <section class="archive-head container">
     <p class="label muted">Play</p>
-    <h1 class="display archive-title">Not everything needs a business case.</h1>
+    <h1 class="display archive-title">A questionable portfolio of interests.</h1>
     <p class="lede archive-lede">
-      Small experiments, unfinished ideas and things I build simply because they seem interesting.
+      Entrepreneurial experiments, vintage machinery and things that escalated from casual
+      conversations.
     </p>
   </section>
 
@@ -62,21 +63,23 @@ const sections = [
 
 <style>
   .archive-head {
-    padding-top: clamp(3rem, 2rem + 4vw, 6rem);
+    padding-top: clamp(1.75rem, 1.25rem + 1.5vw, 3rem);
     display: grid;
     gap: 1.25rem;
   }
 
   .archive-title {
-    max-width: 14ch;
+    max-width: 22ch;
   }
 
   .archive-lede {
-    max-width: 36ch;
+    max-width: 52ch;
   }
 
   .play-section {
     scroll-margin-top: calc(var(--header-height) + 1rem);
+    /* Tighter than the global section spacing so the first cards are visible on load. */
+    padding-top: clamp(1.75rem, 1.25rem + 1.5vw, 3rem);
   }
 
   .section-head {

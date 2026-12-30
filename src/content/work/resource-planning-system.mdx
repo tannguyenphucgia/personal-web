@@ -1,30 +1,104 @@
 ---
 title: Resource Planning System
-description: A company-wide view of workforce capacity, project demand and planning gaps.
+description: An internal Resource Planning web app that replaced scattered Excel sheets with one live plan for 80 people, 20+ projects, and every hour in between.
 category: Digital Systems
 year: 2025
+yearLabel: "2025-2026"
 status: Live
 coverImage:
   src: ../../assets/covers/cover-resource-planning.jpg
-  alt: Cover card for the Resource Planning System case study, covering 20+ projects and 7 departments in one source of truth.
+  alt: AG Overview dashboard of the Resource Planning System, showing utilization, capacity and overbooking for the whole office.
 featured: true
 order: 1
 tags: [resource planning, workforce analytics, operations]
 technologies: [Web application, SharePoint workflows]
+kicker: A Web Application case study
+heroTitle: The Resource Planning System
+chips: [Web application, One central database, Excel-style weekly grid, Automatic Sunday snapshots, 150+ automated tests, Daily backups]
 ---
 
-## Context
+import { Image } from 'astro:assets';
+import imgGrid from '../../assets/work/resource-planner/planning-grid.png';
+import imgOverview from '../../assets/work/resource-planner/ag-overview.png';
+import imgPm from '../../assets/work/resource-planner/pm-report.png';
+import imgAccuracy from '../../assets/work/resource-planner/plan-accuracy.png';
+import imgChanges from '../../assets/work/resource-planner/plan-changes.png';
 
-In 2025, I built a company-wide Resource Planning System for an office that needed its first structured workforce-data process. The scope covered 20+ projects across 7 departments. The core questions were practical: what work was coming, what capacity was available, and where were the gaps?
+<p class="cs-blurnote">Screenshots show a demo dataset: every name, project and number is invented.</p>
 
-## What I built
+<hr />
 
-I built a web-based tool that brings planned versus actual hours into one place. It also covers overtime, overbooking, vacancies, capacity and planning gaps. Connecting these views meant department heads could look at utilization and project demand together, rather than treating them as separate exercises.
+## The problem
 
-The planning system depended on reliable timesheet data, so I reengineered the collection process behind it into a SharePoint workflow. I added automated transformation logic to prepare that data for the planning process. The aim was a repeatable flow, because manual heroics are not a data process.
+Planning used to live in a separate Excel sheet per department. Nobody could see total capacity across the office, so overbooking was discovered only after it had happened. Plans were stitched together by copy and paste, and every extra copy was one more chance for human error.
 
-## The result
+## How it works
 
-This became the office's first structured workforce-data process. Department heads got one source of truth for utilization and project demand, with a clearer view of capacity and planning gaps.
+The tool turns one shared plan into a weekly loop that measures itself.
 
-The useful outcome was not simply a new interface. It was a shared basis for planning conversations. A dashboard is considerably more helpful when everyone is looking at the same numbers.
+<div class="cs-pipe">
+  <div class="cs-step"><b>Plan</b><span>Planners fill a weekly grid that behaves like Excel: paste, fill down, undo, across a rolling window of 5 weeks back and 52 weeks forward.</span></div>
+  <div class="cs-step"><b>Snapshot</b><span>Every Sunday night the week's plan is frozen, so what was promised stays on record.</span></div>
+  <div class="cs-step"><b>Compare</b><span>Each frozen plan is measured against the hours actually worked, week after week.</span></div>
+  <div class="cs-step"><b>Act</b><span>Dashboards flag overbooking, stale plans and capacity gaps while there is still time to fix them.</span></div>
+</div>
+
+## One grid, four dashboards
+
+Every view answers a different question about the same plan.
+
+| View | Question it answers |
+| --- | --- |
+| Planning grid | Who is doing what, on which project, in any week of the next year |
+| AG Overview | How full is the office right now, and where is the slack |
+| PM Report | Is my project staffed, overbooked, or about to fall behind |
+| Department Report | Does each department have the people its work ahead needs |
+| Plan Accuracy | Did the plan hold up against what actually happened |
+
+<figure>
+  <Image src={imgGrid} alt="The weekly planning grid" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The planning grid.</strong> One weekly sheet for the whole office, with 5 weeks of history and a full year ahead, and paste, fill and undo that behave exactly like Excel.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgOverview} alt="AG Overview dashboard" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>AG Overview.</strong> The entire office at a glance: who is booked, who is free, and which projects are stretching their people too thin.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgPm} alt="PM Report dashboard" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>PM Report.</strong> Each project manager sees staffing and risk for their own projects without opening a single spreadsheet.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgAccuracy} alt="Plan Accuracy dashboard" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>Plan Accuracy.</strong> Planned hours sit next to actual hours for every week, so the quality of a plan becomes a number instead of an opinion.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgChanges} alt="Plan changes log" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The change log.</strong> Every edited hour is on record with who changed it, when, and what it said before.</figcaption>
+</figure>
+
+## What makes it work
+
+<div class="cs-cols">
+  <div class="cs-card"><h4>Everyone plans in one place</h4><p>No more version guessing. Every planner works in the same grid, so the plan is always the plan.</p></div>
+  <div class="cs-card"><h4>Snapshots keep everyone honest</h4><p>The plan is frozen every Sunday night, and planned versus actual is measured week after week instead of remembered.</p></div>
+  <div class="cs-card"><h4>Every change is on record</h4><p>Each edited hour is logged with who, when, and old versus new. A project or a person whose plan nobody has touched in 31 days turns red.</p></div>
+  <div class="cs-card"><h4>Built for the way planners work</h4><p>Paste, fill and undo behave like Excel, so planners needed no training. Accounts are created automatically: your username is your staff ID.</p></div>
+  <div class="cs-card"><h4>Runs itself</h4><p>Daily automatic backups, roles enforced by the engine, a built-in feedback channel, and 250+ automated tests guarding every update.</p></div>
+</div>
+
+## Who uses it
+
+| Role | Typical use |
+| --- | --- |
+| PMs and team leads | Staff their projects, spot overbooking early, keep the weekly plan current |
+| Department heads | Watch capacity, vacancies and gaps across their teams |
+| Management | Read total office utilization and plan accuracy straight from the dashboards |
+| Everyone | Find colleagues, roles and contact details in the company directory |
+
+## Role
+
+Designed, built and operated solo, end to end: the planning engine, the dashboards, the data migration from the old system and the daily running, with an office of 80 as its everyday user.
