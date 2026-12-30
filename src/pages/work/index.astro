@@ -12,7 +12,7 @@ const projects = sortWork(await getCollection('work'));
     <p class="label muted">Work</p>
     <h1 class="display archive-title">Things I've built.</h1>
     <div class="grid archive-intro">
-      <p class="lede col" style="--md: 7; --lg: 6">
+      <p class="lede archive-lede col" style="--md: 12; --lg: 10">
         Systems, reports and workflows.<br />
         Basically, things I genuinely enjoy building, and somehow convinced people to pay me for.
       </p>
@@ -57,6 +57,10 @@ const projects = sortWork(await getCollection('work'));
 
   .archive-intro {
     margin-top: 1rem;
+  }
+
+  .archive-lede {
+    max-width: none;
   }
 
   .section-head {

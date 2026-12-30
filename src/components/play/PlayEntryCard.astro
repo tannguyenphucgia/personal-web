@@ -5,12 +5,14 @@ import StatusBadge from '../ui/StatusBadge.astro';
 
 interface Props {
   entry: CollectionEntry<'play'>;
+  index?: number;
 }
 
-const { entry } = Astro.props;
+const { entry, index } = Astro.props;
 const { title, description, kind, date, status, coverImage } = entry.data;
 const dateLabel = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 const href = `/play/${entry.id}`;
+const number = index != null ? `(${String(index + 1).padStart(3, '0')})` : null;
 ---
 
 {
@@ -22,18 +24,20 @@ const href = `/play/${entry.id}`;
             src={coverImage.src}
             alt={coverImage.alt}
             widths={[480, 800, 1200]}
-            sizes="(min-width: 48rem) 50vw, 100vw"
+            sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw"
             loading="lazy"
             decoding="async"
           />
         </div>
         <div class="meta play-meta">
+          {number && <span class="play-index">{number}</span>}
           <span>Article</span>
           <span>{dateLabel}</span>
           {status && <StatusBadge status={status} />}
         </div>
         <h3 class="play-title">{title}</h3>
         <p class="muted">{description}</p>
+        <span class="link-arrow play-cta">View project</span>
       </a>
     </article>
   ) : (
@@ -61,7 +65,11 @@ const href = `/play/${entry.id}`;
   }
 
   .play-article-link .media {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
+  }
+
+  .play-index {
+    color: var(--color-text);
   }
 
   .play-meta {
