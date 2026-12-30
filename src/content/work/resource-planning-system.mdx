@@ -7,7 +7,7 @@ yearLabel: "2025-2026"
 status: Live
 coverImage:
   src: ../../assets/covers/cover-resource-planning.jpg
-  alt: AG Overview dashboard of the Resource Planning System, showing utilization, capacity and overbooking for the whole office.
+  alt: The weekly planning grid of the Resource Planning System, filled with demo data and over-capacity warnings.
 featured: true
 order: 1
 tags: [resource planning, workforce analytics, operations]
@@ -24,7 +24,7 @@ import imgPm from '../../assets/work/resource-planner/pm-report.png';
 import imgAccuracy from '../../assets/work/resource-planner/plan-accuracy.png';
 import imgChanges from '../../assets/work/resource-planner/plan-changes.png';
 
-<p class="cs-blurnote">Screenshots show a demo dataset: every name, project and number is invented.</p>
+<p class="cs-blurnote">Showcase note: the screenshots use a demo dataset. Names like Nguyen Van A and Tran Van B, the projects and every number are made up.</p>
 
 <hr />
 
@@ -39,7 +39,7 @@ The tool turns one shared plan into a weekly loop that measures itself.
 <div class="cs-pipe">
   <div class="cs-step"><b>Plan</b><span>Planners fill a weekly grid that behaves like Excel: paste, fill down, undo, across a rolling window of 5 weeks back and 52 weeks forward.</span></div>
   <div class="cs-step"><b>Snapshot</b><span>Every Sunday night the week's plan is frozen, so what was promised stays on record.</span></div>
-  <div class="cs-step"><b>Compare</b><span>Each frozen plan is measured against the hours actually worked, week after week.</span></div>
+  <div class="cs-step"><b>Compare</b><span>Each frozen plan is measured against the actual hours from the ERP timesheets, week after week.</span></div>
   <div class="cs-step"><b>Act</b><span>Dashboards flag overbooking, stale plans and capacity gaps while there is still time to fix them.</span></div>
 </div>
 
@@ -53,7 +53,7 @@ Every view answers a different question about the same plan.
 | AG Overview | How full is the office right now, and where is the slack |
 | PM Report | Is my project staffed, overbooked, or about to fall behind |
 | Department Report | Does each department have the people its work ahead needs |
-| Plan Accuracy | Did the plan hold up against what actually happened |
+| Plan Accuracy | Did the plan hold up against the hours the ERP actually recorded |
 
 <figure>
   <Image src={imgGrid} alt="The weekly planning grid" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
@@ -72,7 +72,7 @@ Every view answers a different question about the same plan.
 
 <figure>
   <Image src={imgAccuracy} alt="Plan Accuracy dashboard" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
-  <figcaption><strong>Plan Accuracy.</strong> Planned hours sit next to actual hours for every week, so the quality of a plan becomes a number instead of an opinion.</figcaption>
+  <figcaption><strong>Plan Accuracy.</strong> Planned hours sit next to the actual hours from the ERP timesheets for every week, so the quality of a plan becomes a number instead of an opinion.</figcaption>
 </figure>
 
 <figure>
