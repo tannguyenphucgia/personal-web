@@ -21,6 +21,11 @@ const work = defineCollection({
       order: z.number().default(100),
       tags: z.array(z.string()).default([]),
       technologies: z.array(z.string()).default([]),
+      // Showcase format (approved case-study HTML): presence of `kicker`
+      // switches the detail page to ShowcaseLayout (no cover, no facts panel).
+      kicker: z.string().optional(),
+      heroTitle: z.string().optional(),
+      chips: z.array(z.string()).optional(),
       placeholder: z.boolean().default(false),
     }),
 });

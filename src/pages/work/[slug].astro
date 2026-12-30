@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import ShowcaseLayout from '../../layouts/ShowcaseLayout.astro';
 import { relatedWork } from '../../lib/related';
 
 export async function getStaticPaths() {
@@ -24,6 +25,9 @@ const {
   technologies,
   tags,
   placeholder,
+  kicker,
+  heroTitle,
+  chips,
 } = entry.data;
 
 const related = relatedWork(entry, all).map((item) => ({
@@ -34,21 +38,36 @@ const related = relatedWork(entry, all).map((item) => ({
 }));
 ---
 
-<CaseStudyLayout
-  title={title}
-  description={description}
-  eyebrow="Work"
-  backHref="/work"
-  backLabel="All work"
-  category={category}
-  year={year}
-  yearLabel={yearLabel}
-  status={status}
-  coverImage={coverImage}
-  technologies={technologies}
-  tags={tags}
-  placeholder={placeholder}
-  related={related}
->
-  <Content />
-</CaseStudyLayout>
+{
+  kicker ? (
+    <ShowcaseLayout
+      title={title}
+      description={description}
+      kicker={kicker}
+      heroTitle={heroTitle}
+      chips={chips}
+      coverImage={coverImage}
+    >
+      <Content />
+    </ShowcaseLayout>
+  ) : (
+    <CaseStudyLayout
+      title={title}
+      description={description}
+      eyebrow="Work"
+      backHref="/work"
+      backLabel="All work"
+      category={category}
+      year={year}
+      yearLabel={yearLabel}
+      status={status}
+      coverImage={coverImage}
+      technologies={technologies}
+      tags={tags}
+      placeholder={placeholder}
+      related={related}
+    >
+      <Content />
+    </CaseStudyLayout>
+  )
+}

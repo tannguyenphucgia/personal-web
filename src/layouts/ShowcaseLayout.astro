@@ -1,0 +1,117 @@
+---
+import type { ImageMetadata } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  kicker: string;
+  heroTitle?: string;
+  chips?: string[];
+  coverImage: { src: ImageMetadata; alt: string };
+}
+
+const { title, description, kicker, heroTitle, chips = [], coverImage } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} ogImage={coverImage.src} ogType="article">
+  <article class="showcase">
+    <a class="link-arrow back-link label" href="/work">All work</a>
+
+    <p class="sc-kicker">{kicker}</p>
+    <h1 class="sc-title">{heroTitle ?? title}</h1>
+    <p class="sc-lede">{description}</p>
+
+    {
+      chips.length > 0 && (
+        <div class="sc-chips">
+          {chips.map((chip, i) => (
+            <span class={i === 0 ? 'sc-chip sc-chip-alt' : 'sc-chip'}>{chip}</span>
+          ))}
+        </div>
+      )
+    }
+
+    <div class="prose showcase-prose">
+      <slot />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .showcase {
+    max-width: 61.25rem;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 1.5rem + 3vw, 3.5rem) 1.75rem calc(var(--section-space) * 0.75);
+  }
+
+  .back-link {
+    text-decoration: none;
+    font-size: var(--text-xs);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sc-kicker {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 1.0625rem;
+    color: var(--color-brown);
+  }
+
+  .sc-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.375rem, 6vw, 3.625rem);
+    line-height: 1.05;
+    margin: 0.6rem 0 1.1rem;
+  }
+
+  .sc-lede {
+    font-size: 1.1875rem;
+    color: var(--color-muted);
+  }
+
+  .sc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1.6rem 0 0.5rem;
+  }
+
+  .sc-chip {
+    border: 1.5px solid var(--color-navy);
+    border-radius: 999px;
+    padding: 0.3rem 0.85rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .sc-chip-alt {
+    background: var(--color-navy);
+    color: var(--color-on-navy);
+  }
+</style>
+
+<style is:global>
+  /* Showcase prose follows the approved case-study HTML: plain serif headings,
+     no section numbering, no heading borders. */
+  .showcase-prose h2 {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 4rem;
+  }
+
+  .showcase-prose h2::before {
+    content: none;
+  }
+
+  .showcase-prose hr {
+    border: none;
+    border-top: 2px solid var(--color-navy);
+    opacity: 0.25;
+    margin: 3rem 0;
+  }
+</style>
