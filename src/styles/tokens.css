@@ -1,16 +1,17 @@
 :root {
-  /* Colour */
-  --color-bg: #f2f2f2;
-  --color-surface: #e4e4e4;
-  --color-navy: #0f1b3d;
-  --color-hero: #1e2c5a;
-  --color-text: #0f1b3d;
-  --color-muted: #5b6480;
-  --color-accent: #ff7a2f;
-  --color-on-navy: #ffffff;
-  --color-on-accent: #0f1b3d;
-  --color-line: rgb(15 27 61 / 0.14);
-  --color-line-strong: rgb(15 27 61 / 0.3);
+  /* Colour — retro-futurist vintage editorial (hero handoff, Dec 2026) */
+  --color-bg: #e9dfc8; /* vintage cream */
+  --color-surface: #ded1b2; /* deeper cream for bands */
+  --color-navy: #193a3e; /* dark teal ink */
+  --color-hero: #1f474c; /* lifted teal for hero gradient centre */
+  --color-text: #193a3e;
+  --color-muted: #405c6b; /* denim blue */
+  --color-accent: #d7ae59; /* mustard yellow */
+  --color-brown: #87583d; /* leather brown, secondary accent */
+  --color-on-navy: #e9dfc8;
+  --color-on-accent: #193a3e;
+  --color-line: rgb(25 58 62 / 0.18);
+  --color-line-strong: rgb(25 58 62 / 0.35);
 
   /* Type families */
   --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Times New Roman', serif;
