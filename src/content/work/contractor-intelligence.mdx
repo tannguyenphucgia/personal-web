@@ -1,30 +1,117 @@
 ---
-title: Contractor Intelligence & Pre-Qualification
-description: A consistent evaluation and benchmarking framework for more than 200 vendors.
+title: Contractor Database Dashboard
+description: A six-page Power BI dashboard that turns contractor submissions into one comparable view of the whole contractor pool, supporting pre-qualification, tender shortlisting, financial screening and business development.
 category: Data & Reporting
 year: 2026
-status: Completed
+status: Live
 coverImage:
   src: ../../assets/covers/cover-contractor-intelligence.jpg
-  alt: Cover card for the Contractor Intelligence & Pre-Qualification case study — 200+ vendors, risk and capability benchmarking.
+  alt: Project Reference page of the Contractor Database Dashboard, with contractor names blurred.
 featured: true
 order: 3
-tags: [procurement, vendor evaluation, risk]
-technologies: []
+tags: [procurement, pre-qualification, workflow digitalization]
+technologies: [Power BI, MS Forms, SharePoint, Excel]
 ---
 
-## Context
+import { Image } from 'astro:assets';
+import imgGeneral from '../../assets/work/contractor-dashboard/general-information.png';
+import imgReference from '../../assets/work/contractor-dashboard/project-reference.png';
+import imgFinancials from '../../assets/work/contractor-dashboard/financials.png';
+import imgPerformance from '../../assets/work/contractor-dashboard/performance.png';
+import imgComparison from '../../assets/work/contractor-dashboard/comparison.png';
 
-In 2026, I designed a Contractor Intelligence and Pre-Qualification framework covering 200+ vendors. Procurement and risk decisions need a consistent way to assess contractors, especially when the evidence ranges from financial information to project references.
+<p class="cs-blurnote">Company and project names in the screenshots are blurred for confidentiality.</p>
 
-## What I built
+## The problem
 
-I built an evaluation and benchmarking framework around four areas: financial, operational, reference and performance criteria. These gave each vendor assessment a common structure and made the comparisons more consistent.
+Before the dashboard, pre-qualification was manual from start to finish. The team keyed every contractor's details into Excel by hand, scored them in an old Excel template, and dug through folders of PDFs and spreadsheets whenever a question came up. Every tender meant copying and pasting between files, and every copy and paste was a chance for human error. There was no single place to ask: *who can build this, at this size, in this country, and can they carry it financially?*
 
-I also connected the evaluation to project-specific risk and capability. That matters because a vendor is not simply "good" or "bad" in the abstract. The relevant question is whether the vendor fits the requirements and risks of the project being considered.
+## How it works
 
-## The result
+Contractors fill in their own data. The team only files what comes back, and the dashboard takes care of the rest.
 
-The result is consistent vendor comparison for procurement and risk decisions. The framework supports benchmarking across a large vendor base while keeping the comparison tied to the capabilities a project actually needs.
+<div class="cs-pipe">
+  <div class="cs-step"><b>Collect</b><span>Each contractor receives a registration form and templates covering their company profile, project references and financials.</span></div>
+  <div class="cs-step"><b>File</b><span>Returned submissions are filed in a shared SharePoint library, one folder per contractor.</span></div>
+  <div class="cs-step"><b>Update</b><span>The dashboard updates automatically. New submissions simply appear, nothing to press.</span></div>
+  <div class="cs-step"><b>Use</b><span>All six pages read from the same dataset and share one filter context.</span></div>
+</div>
 
-The main lesson was that benchmarking is only useful when the underlying assessments are comparable. Otherwise, ranking 200+ vendors just produces a very organized list of questionable conclusions. I preferred the version with a clear framework.
+## Six pages, one funnel
+
+The dashboard reads as a funnel: the whole pool, then one company, its track record, its financial standing, our own experience with it, and finally the head-to-head.
+
+| Page | Question it answers |
+| --- | --- |
+| 01 Overview | What does our contractor pool look like, and who is in it? |
+| 02 General Information | Is this company real, established and appropriately licensed? |
+| 03 Project Reference | What have they actually built, where, and at what size? |
+| 04 Financials | Can they carry a package of this size without failing? |
+| 05 Performance | How did they perform for us on a past project? |
+| 06 Comparison | Which of this shortlist scores best, and on what? |
+
+<figure>
+  <Image src={imgGeneral} alt="General Information page" widths={[800, 1421]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>02 General Information.</strong> The company record: legal identity, charter capital, licence and personnel, with the pre-qualification score split into an Information score and a Financials score.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgReference} alt="Project Reference page" widths={[800, 1421]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>03 Project Reference.</strong> The track record: portfolio size, greenfield and brownfield split, sector and industry experience, and the project list where shortlists are usually won or lost.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgFinancials} alt="Financials page" widths={[800, 1421]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>04 Financials.</strong> One contractor, one reporting year: financial position, key ratios and multi-year trends. The Package Estimate slider reads financial capacity against the actual package being priced.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgPerformance} alt="Performance page" widths={[800, 1421]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>05 Performance.</strong> Haskoning's own post-project assessment: scores across nine criteria from cost control to HSE, with the assessor's written strengths and improvement points.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgComparison} alt="Comparison page" widths={[800, 1421]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>06 Comparison.</strong> The head-to-head: shortlisted contractors side by side on the same criteria and the same reporting year.</figcaption>
+</figure>
+
+## What makes it work
+
+<div class="cs-cols">
+  <div class="cs-card"><h4>Self-service data entry</h4><p>Contractors fill in their own forms and templates. The team still reviews what comes back, but the process scales without adding much workload.</p></div>
+  <div class="cs-card"><h4>One shared filter context</h4><p>Filters set on the Overview follow you to every page, so an analysis is one continuous narrowing, not six separate searches.</p></div>
+  <div class="cs-card"><h4>Scores that react to the package</h4><p>The pre-qualification score takes the user's package estimate as an input, so financial capacity is always read relative to the job being priced.</p></div>
+  <div class="cs-card"><h4>Screening tool, not evidence</h4><p>Contractor-submitted figures are treated as screening input. Anything that leaves the team gets verified against the source documents first.</p></div>
+  <div class="cs-card"><h4>Our own voice kept separate</h4><p>Performance assessments, written by Haskoning assessors on real shared projects, live on their own page and are never mixed with the contractor's self-portrait.</p></div>
+</div>
+
+## Who uses it
+
+| Role | Typical use |
+| --- | --- |
+| QS / Procurement | Pre-qualification, tender shortlisting, financial capacity screening |
+| Business Development | Showing market coverage and contractor depth to a client; finding a partner for a pursuit |
+| Data steward | Keeping the collection cycle running and the pool complete and current |
+
+**Role**<br />
+Solo technical development: the dashboard, the data pipeline and the user manual, with the APAC Procurement team as data owner.
+
+<style>{`
+  .cs-blurnote { font-size: var(--text-sm); color: var(--color-brown); font-style: italic; }
+
+  .cs-pipe { display: flex; flex-wrap: wrap; margin: 1.6rem 0 0.5rem; counter-reset: csstep; }
+  .cs-step { flex: 1 1 200px; background: var(--color-surface); border: 1px solid var(--color-line-strong); padding: 1rem 0.9rem 0.9rem; margin: -0.5px; }
+  .cs-step::before { counter-increment: csstep; content: counter(csstep, decimal-leading-zero); font-family: var(--font-serif); font-size: 1.6rem; color: var(--color-brown); display: block; }
+  .cs-step b { display: block; font-size: 0.95rem; margin: 0.1rem 0 0.4rem; }
+  .cs-step span { font-size: var(--text-sm); color: var(--color-muted); display: block; }
+
+  .case-prose table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); margin: 1.2rem 0; }
+  .case-prose th { background: var(--color-navy); color: var(--color-on-navy); text-align: left; padding: 0.6rem 0.9rem; font-weight: 600; }
+  .case-prose td { border-bottom: 1px solid var(--color-line); padding: 0.6rem 0.9rem; vertical-align: top; }
+  .case-prose td:first-child { font-weight: 600; white-space: nowrap; }
+
+  .cs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.1rem; margin: 1.4rem 0; }
+  .cs-card { background: var(--color-surface); border: 1px solid var(--color-line-strong); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+  .cs-card h4 { margin: 0 0 0.5rem; font-size: 0.95rem; font-family: var(--font-sans); }
+  .cs-card p { font-size: var(--text-sm); margin: 0; color: var(--color-muted); }
+`}</style>

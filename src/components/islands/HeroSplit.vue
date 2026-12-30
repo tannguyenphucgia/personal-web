@@ -30,9 +30,9 @@
         <div class="hs-copy hs-copy-pers">
           <h1 class="display hs-title">I love <em>building</em> things.</h1>
           <p class="hs-sub">
-            I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and
-            digitalize processes. I like bringing old things back to life, including company
-            workflows.
+            Hi, I&rsquo;m Tan. I daily a &rsquo;93 Toyota, flip vintage cars and watches, break
+            down numbers and digitalize processes.<br />
+            I like bringing old things back to life, including company workflows.
           </p>
           <a class="link-arrow hs-cta" href="/work">See the work</a>
         </div>
@@ -58,9 +58,9 @@
         <div class="hs-copy hs-copy-corp">
           <h1 class="display hs-title" aria-hidden="true">I love <em>building</em> things.</h1>
           <p class="hs-sub" aria-hidden="true">
-            I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down numbers and
-            digitalize processes. I like bringing old things back to life, including company
-            workflows.
+            Hi, I&rsquo;m Tan. I daily a &rsquo;93 Toyota, flip vintage cars and watches, break
+            down numbers and digitalize processes.<br />
+            I like bringing old things back to life, including company workflows.
           </p>
           <a class="link-arrow hs-cta" href="/work" tabindex="-1" aria-hidden="true">See the work</a>
         </div>
