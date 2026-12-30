@@ -40,7 +40,7 @@ Materials were untouched in that pass. It was geometry only. The check that matt
 
 ## The route
 
-The car does not follow a keyframed path. `src/lib/hero3d.ts` builds a curvature-profile spline — straight, ramp, apex, ramp, straight — and integrates it in world space. The car starts far away in the upper right, sweeps left through a broad left-hand corner and parks in the lower centre. Heading comes from the curve tangent, so the car genuinely turns instead of sliding through a fixed pose.
+The car does not follow a keyframed path. `src/lib/hero3d.ts` builds a curvature-profile spline (straight, ramp, apex, ramp, straight) and integrates it in world space. The car starts far away in the upper right, sweeps left through a broad left-hand corner and parks in the lower centre. Heading comes from the curve tangent, so the car genuinely turns instead of sliding through a fixed pose.
 
 Speed is handled the same way. A velocity profile (ease in, cruise, ease out) is integrated into a distance table, so there are no velocity discontinuities between the approach, the turn and the drift.
 
@@ -71,7 +71,7 @@ That was measured with the Camry parked, before the Mustang arrived. Width of th
 
 ## Then Blender
 
-Once the animation worked, the car became swappable. I wrote `docs/VEHICLE_MODEL_SPEC.md` — coordinate system, scale, required node names, hierarchy, the animation contract, materials, Blender export settings and a testing procedure — and `src/lib/camryGlb.ts`, an adapter that loads a GLB and turns it into the same rig the procedural model implements. The scene drives either one without knowing the difference. If a model is missing, malformed or fails to load, it falls back to the hand-built Camry.
+Once the animation worked, the car became swappable. I wrote `docs/VEHICLE_MODEL_SPEC.md`, covering the coordinate system, scale, required node names, hierarchy, the animation contract, materials, Blender export settings and a testing procedure. Next to it sits `src/lib/camryGlb.ts`, an adapter that loads a GLB and turns it into the same rig the procedural model implements. The scene drives either one without knowing the difference. If a model is missing, malformed or fails to load, it falls back to the hand-built Camry.
 
 Then I built a more detailed Camry in Blender 5.3 and exported it as a GLB:
 

@@ -44,7 +44,6 @@ const clicks = ref(0);
   }
 
   .embed-text {
-    max-width: 52ch;
     color: var(--color-muted);
   }
 
