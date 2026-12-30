@@ -44,8 +44,8 @@
           <div class="hs-par" :style="parStyle">
             <div class="hs-breathe">
               <img src="/images/hero/hero-corporate.webp" alt="" draggable="false" />
-              <span class="hs-eye" style="left: 47.7%; top: 43.9%"></span>
-              <span class="hs-eye" style="left: 53.7%; top: 43.7%"></span>
+              <span class="hs-eye" style="left: 48.6%; top: 44.9%"></span>
+              <span class="hs-eye" style="left: 53%; top: 45.2%"></span>
               <span
                 v-for="n in 6"
                 :key="'cp' + n"
@@ -56,7 +56,7 @@
                 v-for="n in 3"
                 :key="'cv' + n"
                 class="hs-wisp"
-                :style="puffStyle(n + 1, 50.2, 55)"
+                :style="puffStyle(n + 1, 50.7, 54.9)"
               ></span>
             </div>
           </div>
