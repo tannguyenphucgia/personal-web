@@ -118,11 +118,24 @@ const { title, description, kicker, heroTitle, chips = [],
   }
 
   .showcase-prose .photo-row img,
-  .showcase-prose .photo-row .photo-video {
+  .showcase-prose .photo-row .photo-video,
+  .showcase-prose .photo-solo img {
     margin-top: 0;
     width: 100%;
     height: auto;
     display: block;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: 50% 100%;
+  }
+
+  .showcase-prose .photo-solo {
+    width: min(100%, 26rem);
+    margin-top: 2rem;
+  }
+
+  .showcase-prose .photo-solo-right {
+    margin-left: auto;
   }
 
   .showcase-prose .photo-video {
