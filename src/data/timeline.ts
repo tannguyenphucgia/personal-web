@@ -13,12 +13,12 @@ export const timeline = [
   },
   {
     period: 'May 2025 - Sep 2026',
-    title: 'Data Analyst, Haskoning (Industry & Buildings Vietnam)',
+    title: 'Data Analyst, Haskoning',
     body: 'I standardized digital project reporting for industrial projects (Coca-Cola, Heineken and others) with Power BI. I built a company-wide web-based Resource Planning System and reengineered timesheet collection into a SharePoint workflow. I also designed a Contractor Intelligence System covering 200+ vendors.',
   },
   {
     period: 'Sep 2026 - now',
-    title: 'Business Analytics & Digital Transformation, Haskoning (Maritime Vietnam)',
-    body: 'I own resource planning and workforce analytics. I build project and commercial finance analytics and management reporting. I also automate manual reporting steps.',
+    title: 'Business Analytics & Digital Transformation, Haskoning',
+    body: "I own resource planning and workforce analytics. I build project and commercial finance analytics and management reporting, and automate the manual reporting steps that used to eat people's Fridays.",
   },
 ] as const;

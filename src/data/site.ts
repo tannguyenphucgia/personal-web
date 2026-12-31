@@ -4,7 +4,7 @@ export const site = {
   // Short name shown in the header.
   brand: 'Tan Nguyen',
   author: 'Nguyen Phuc Gia Tan',
-  role: 'Business Analytics & Digital Transformation at Haskoning (Maritime Vietnam)',
+  role: 'Business Analytics & Digital Transformation at Haskoning',
   location: 'Ho Chi Minh City, Vietnam',
   description:
     "I'm Tan. I do business analytics and digital transformation at Haskoning in Ho Chi Minh City, turning messy reports into tools people actually use. I also like old cars.",

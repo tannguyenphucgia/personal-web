@@ -3,26 +3,39 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { timeline } from '../data/timeline';
 
 const enjoy = [
-  'Turning a messy spreadsheet into a tool that other people can actually use.',
-  'Reports that run themselves, so the same question gets the same answer every time.',
-  'One source of truth for who is on which project, who is overbooked and where the gaps are.',
-  'Automating a manual reporting step out of existence. Deeply satisfying.',
+  'A messy spreadsheet becoming a tool other people can use without asking me how.',
+  'Reports that run themselves, so nobody argues over whose version of the numbers is right.',
+  'One source of truth for who is on which project, who is overbooked, and where the gaps are.',
+  'Deleting a manual reporting step. The quiet satisfaction of work nobody will ever have to do again.',
 ];
 ---
 
 <BaseLayout
   title="About"
-  description="About Tan: business analytics and digital transformation at Haskoning in Ho Chi Minh City. What I build, what I enjoy about it, and how I got here."
+  description="About Tan: business analytics and digital transformation at Haskoning in Ho Chi Minh City. The reporting and planning tools I build, what I enjoy, how I got here."
 >
   <section class="about-intro container">
     <p class="label muted">About</p>
     <h1 class="display about-title">Hi, I'm Tan.</h1>
     <div class="grid">
-      <p class="lede col" style="--md: 8; --lg: 7">
-        I'm Nguyen Phuc Gia Tan. Call me Tan. I do business analytics and digital transformation at
-        Haskoning in Ho Chi Minh City, where I build reporting and planning tools in Power BI and
-        SharePoint, and automate the steps nobody wants to do by hand.
-      </p>
+      <div class="col" style="--md: 8; --lg: 7">
+        <p class="lede">
+          I do business analytics and digital transformation at Haskoning in Ho Chi Minh City. In
+          practice that means I build the reporting and planning tools people actually use: Power BI
+          dashboards, a web-based resource planning system, SharePoint workflows that quietly do
+          work nobody wants to do by hand.
+        </p>
+        <p>
+          Most of my job is turning scattered spreadsheets into one source of truth. Before I got
+          to it, overbooking was discovered after it happened, and every copy-paste between files
+          was another chance for a human error. After: the same question gets the same answer
+          every time.
+        </p>
+        <p>
+          I like it when a tool runs itself. Dashboards that refresh while nobody is looking.
+          Building the thing is half the fun; making it boring to maintain is the other half.
+        </p>
+      </div>
     </div>
   </section>
 
