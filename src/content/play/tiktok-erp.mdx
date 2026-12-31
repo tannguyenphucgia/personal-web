@@ -1,0 +1,56 @@
+---
+title: TikTok Shop ERP
+description: "Started as a weekend Google Sheets fix for a friend's TikTok Shop. Now a full ERP running several shops in one place."
+section: mess-around
+kind: article
+date: 2026-12-30
+coverImage:
+  src: ../../assets/covers/cover-tiktok-erp.jpg
+  alt: "An income dashboard for a TikTok Shop, with revenue bars per week, fee distribution and a full settlement breakdown."
+tags: [tiktok, erp, dashboard]
+placeholder: false
+kicker: A back office story
+heroTitle: "TikTok Shop ERP"
+---
+
+import { Image } from 'astro:assets';
+import imgSheet from '../../assets/play/tiktok-erp/orders-sheet.jpg';
+import imgIncome from '../../assets/play/tiktok-erp/income-dashboard.jpg';
+
+<hr />
+
+This weekend I helped a friend fire half of his staff. Okay, not literally, just the part of them that copy-pastes data all day.
+
+He runs a TikTok Shop doing around 500M VND a month in revenue. Looked great on paper. Behind the scenes, chaos.
+
+Every exported order file got opened by a person, then pasted into Google Sheets, row by row, hours every week. The staff spent their days moving data around, not analyzing it.
+
+Because nothing was connected, refunded and missing orders slipped through unnoticed. We did the math once: up to 40M VND lost every month. Not bad sales. A broken process.
+
+## The weekend fix
+
+In 2025 we fixed it in one weekend. An automated order management system in Google Sheets, with a full income dashboard in Power BI on top.
+
+<figure>
+  <Image src={imgSheet} alt="The automated order sheet in Google Sheets, every order with its status, amounts and shipping timestamps, problem orders flagged in red" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>The order sheet. Problem orders flag themselves in red, nobody pastes a row by hand.</figcaption>
+</figure>
+
+Orders now land where they belong without anyone touching them. The dashboard shows the money as it moves.
+
+<figure>
+  <Image src={imgIncome} alt="The income dashboard, weekly revenue bars with settlement percentage, fee distribution and a full breakdown from total revenue to settlement amount" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>The income dashboard. From total revenue down to what actually settles, fees and refunds included.</figcaption>
+</figure>
+
+The results: zero manual copy-paste, full cashflow visibility, staff hours on data work cut in half, and the 40M monthly leak plugged. Same revenue, way less bleeding.
+
+## When Sheets hit its ceiling
+
+That setup ran well until more shops joined, then Google Sheets started to creak. So it grew into a proper ERP: a web app that now runs several TikTok shops in one place. Orders in, orders out, returns and complaints, all tracked on a real database.
+
+It is live and running today. Every shop, one system.
+
+## The boring stuff pays
+
+None of this was glamorous. Copy-paste, refunds, spreadsheets. But the boring problems are the profitable ones to fix.
