@@ -16,15 +16,12 @@
       <!-- Personal world (base layer, revealed on the right) -->
       <div class="hs-layer">
         <div class="hs-scene">
-          <div class="hs-depth" style="--d: 0.3">
+          <div class="hs-depth" style="--d: 0.25">
             <img src="/images/hero/hero-personal-wall.webp" alt="" draggable="false" />
-          </div>
-          <div class="hs-depth" style="--d: 0.65">
-            <img src="/images/hero/hero-personal-chair.webp" alt="" draggable="false" />
           </div>
           <div class="hs-depth" style="--d: 1">
             <div class="hs-breathe">
-              <img src="/images/hero/hero-personal-char.webp" alt="" draggable="false" />
+              <img src="/images/hero/hero-personal-fg.webp" alt="" draggable="false" />
               <span
                 v-for="n in 3"
                 :key="'pp' + n"
@@ -48,15 +45,12 @@
       <!-- Corporate world (top layer, revealed on the left) -->
       <div class="hs-layer hs-layer-top" :style="topLayerStyle">
         <div class="hs-scene">
-          <div class="hs-depth" style="--d: 0.3">
+          <div class="hs-depth" style="--d: 0.25">
             <img src="/images/hero/hero-corporate-wall.webp" alt="" draggable="false" />
-          </div>
-          <div class="hs-depth" style="--d: 0.65">
-            <img src="/images/hero/hero-corporate-chair.webp" alt="" draggable="false" />
           </div>
           <div class="hs-depth" style="--d: 1">
             <div class="hs-breathe">
-              <img src="/images/hero/hero-corporate-char.webp" alt="" draggable="false" />
+              <img src="/images/hero/hero-corporate-fg.webp" alt="" draggable="false" />
               <span class="hs-eye" style="left: 48.4%; top: 43.1%"></span>
               <span class="hs-eye" style="left: 52.9%; top: 43.1%"></span>
               <span
@@ -169,8 +163,8 @@ function onParallax(e: PointerEvent) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   par.value = {
-    x: ((e.clientX - r.left) / r.width - 0.5) * -14,
-    y: ((e.clientY - r.top) / r.height - 0.5) * -9,
+    x: ((e.clientX - r.left) / r.width - 0.5) * -22,
+    y: ((e.clientY - r.top) / r.height - 0.5) * -12,
   };
   if (hoverMode.value) {
     posTarget.value = Math.min(94, Math.max(6, ((e.clientX - r.left) / r.width) * 100));
