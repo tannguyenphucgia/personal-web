@@ -1,31 +1,115 @@
 ---
 title: Digital Project Reporting
-description: Structured Power BI reporting for large industrial projects, with less copy-paste and fewer errors.
+description: "A client progress report once meant 25 pages of Word written by hand every month. Today the team opens one HTML file and the report is there, with the data inside it."
 category: Data & Reporting
 year: 2025
 yearLabel: "2025-2026"
-status: Completed
+status: Live
 coverImage:
   src: ../../assets/covers/cover-digital-reporting.jpg
-  alt: Cover card for the Digital Project Reporting case study, where manual reports were replaced with Power BI workflows.
+  alt: Executive summary page of the digital monthly project report, with confidential comments blurred.
 featured: true
 order: 4
-tags: [reporting, Power BI, data definitions]
+tags: [reporting, Power BI, construction]
 technologies: [Power BI]
+kicker: A Self-Service Digitalization case study
+heroTitle: The Digital Reporting Story
+chips: [Self-contained HTML, Power BI, Construction reporting, HSE weekly reports, Zero infrastructure]
 ---
 
-## Context
+import { Image } from 'astro:assets';
+import imgOld from '../../assets/work/digital-reporting/old-way.png';
+import imgExec from '../../assets/work/digital-reporting/executive-summary.png';
+import imgArch from '../../assets/work/digital-reporting/architecture.png';
+import imgTool from '../../assets/work/digital-reporting/tool-filled-top.png';
+import imgCharts from '../../assets/work/digital-reporting/tool-filled-charts.png';
 
-From 2025 to 2026, I worked on digital project reporting for large industrial builds, including Coca-Cola, Heineken, Spectre and Mascot. The task was to replace manual project reports with structured Power BI workflows that could be repeated across projects.
+<p class="cs-blurnote">Showcase note: the actual data is confidential, so client names, project names and sensitive details are blurred in the screenshots.</p>
 
-## What I built
+<hr />
 
-I created standard report layouts and documented data definitions. The layouts gave project information a consistent structure. The definitions made it clear what the data represented, rather than leaving readers to interpret fields differently.
+## The problem
 
-I also structured the reporting workflows to reduce copy-paste. That was the less glamorous part, but it mattered. Moving the same content by hand is tedious, and every manual transfer creates another chance for an error.
+Every month, the site team wrote the client's progress report by hand in Word. The June 2025 report for one project ran to 25 pages: executive summary, schedule, design, permits, procurement, construction. Each section was written and formatted from scratch, and every table was pasted in by hand. It was slow, it cost real engineer hours, and it looked different every month.
 
-## The result
+## The journey
 
-The new approach brought standard layouts, clearer data definitions, less copy-paste and fewer errors. It gave the project reports a repeatable foundation instead of treating each report as a fresh assembly job.
+The way out came in three steps, and each one took more of the work away from people.
 
-My main takeaway was that documentation belongs inside the reporting workflow, not in a file everyone promises to update later. A polished dashboard cannot rescue an unclear definition. It can only present that confusion with nicer formatting.
+<div class="cs-pipe">
+  <div class="cs-step"><b>Word by hand</b><span>The monthly report lived in Word, and someone rebuilt it from nothing every month.</span></div>
+  <div class="cs-step"><b>Power BI package</b><span>A standardized package: Excel templates per discipline, a controlled folder structure, and a ten page Power BI report that builds the monthly report straight from the folders.</span></div>
+  <div class="cs-step"><b>The tool itself</b><span>The whole reporting tool handed to the team as one HTML file they open and own.</span></div>
+</div>
+
+## The catch with dashboards
+
+The Power BI report was a big win, but it only shows what the data held at the last refresh. Refresh rights sit with the digital team, so when a site team needed the report right now, for a client meeting, an incident or an audit, they had to ask and wait. A scheduled refresh can never match the exact moment someone needs the report. So the effort was gone, but the dependence stayed.
+
+## The views
+
+The package covers a construction project end to end, and the HTML tool packs the weekly HSE report into the same shape.
+
+| View | What it covers |
+| --- | --- |
+| Executive Summary | The state of the project at a glance for the monthly report |
+| HSE | Safety statistics, incidents, training and safety issues, with photos |
+| Construction Progress | What got built this month, against the plan |
+| Document Control | Where the project's documents and as-built records stand |
+| Quality and Risks | QAQC findings and the live risk list |
+| The HTML tool | The whole weekly HSE report in one file: weekly and monthly views, statistics, training, issue tracking, manpower |
+
+<figure>
+  <Image src={imgOld} alt="The old manual Word report, cover and table of contents" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The manual report.</strong> The real 25 page Word report from June 2025, cover and table of contents included.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgExec} alt="Executive summary page of the Power BI report" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The Power BI report.</strong> The executive summary page of the monthly digital report.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgArch} alt="Architecture diagram of the reporting package" widths={[800, 1920]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The architecture.</strong> One diagram of the whole reporting package, from the discipline Excel files to the published report.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgTool} alt="The HSE report tool open in a browser" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The tool in their hands.</strong> The HTML report tool open in a browser, filled with a real week.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgCharts} alt="Charts and safety issue tracking inside the HTML file" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>Charts without a server.</strong> Safety issue tracking and charts, computed inside the file itself.</figcaption>
+</figure>
+
+<figure>
+  <video controls preload="none" poster="/videos/hse-tool-poster.jpg" style="width:100%;display:block;border:2px solid var(--color-navy);border-radius:4px;">
+    <source src="/videos/hse-tool-intro.mp4" type="video/mp4" />
+  </video>
+  <figcaption><strong>The intro video.</strong> A short walkthrough recorded for the teams who get the tool.</figcaption>
+</figure>
+
+## What makes it work
+
+<div class="cs-cols">
+  <div class="cs-card"><h4>One file, zero infrastructure</h4><p>No install, no account, no server, no refresh queue. Open it in a browser and it works.</p></div>
+  <div class="cs-card"><h4>The team owns the data</h4><p>The file is the tool, the report and the data store at once. Nobody outside the team stands between them and their report.</p></div>
+  <div class="cs-card"><h4>Print-ready in one click</h4><p>The same file prints to PDF or exports to Excel, so the report for the client is one click away.</p></div>
+  <div class="cs-card"><h4>Templates per discipline</h4><p>Each team keeps its own data in its own Excel templates, so the report grows out of work they already do.</p></div>
+  <div class="cs-card"><h4>Spreading on its own</h4><p>Built for weekly HSE reporting in Vietnam, now spreading fast into APAC and the Netherlands.</p></div>
+</div>
+
+## Who uses it
+
+| Role | Typical use |
+| --- | --- |
+| Site teams | Keep their weekly HSE data in the tool and produce the report themselves |
+| Project managers | Read project status without waiting for anyone to refresh anything |
+| HSE team | Track incidents, training and safety issues with photos, week by week and month by month |
+| Clients | Get a consistent report on every project, instead of a hand-built one |
+
+## Role
+
+Designed and built all three generations solo: the reporting package, the Power BI model, the user and maintenance manuals, and the self-contained HTML tool now spreading beyond Vietnam.
