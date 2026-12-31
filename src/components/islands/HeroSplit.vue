@@ -8,7 +8,7 @@
     <div
       class="hs-stage"
       ref="stage"
-      :class="{ 'is-dragging': dragging }"
+      :class="{ 'is-dragging': dragging, 'is-hover': hoverMode }"
       :style="{ '--px': par.x + 'px', '--py': par.y + 'px' }"
       @pointermove="onParallax"
       @pointerleave="resetParallax"
@@ -46,7 +46,7 @@
       </div>
 
       <!-- Corporate world (top layer, revealed on the left) -->
-      <div class="hs-layer hs-layer-top" :style="{ clipPath: clip }">
+      <div class="hs-layer hs-layer-top" :style="topLayerStyle">
         <div class="hs-scene">
           <div class="hs-depth" style="--d: 0.3">
             <img src="/images/hero/hero-corporate-wall.webp" alt="" draggable="false" />
@@ -101,11 +101,23 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 const root = ref<HTMLElement | null>(null);
 const stage = ref<HTMLElement | null>(null);
 const pos = ref(50);
+const posTarget = ref(50);
 const dragging = ref(false);
+const hoverMode = ref(false);
 const par = ref({ x: 0, y: 0 });
 let reduceMotion = false;
+let raf = 0;
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
+
+/* Desktop: soft ink-blend edge following the cursor. Touch: hard draggable divider. */
+const topLayerStyle = computed(() => {
+  if (hoverMode.value) {
+    const g = `linear-gradient(to right, #000 ${pos.value - 7}%, transparent ${pos.value + 7}%)`;
+    return { WebkitMaskImage: g, maskImage: g, pointerEvents: 'none' as const };
+  }
+  return { clipPath: clip.value };
+});
 
 /* Deterministic pseudo-random smoke variation per stream. */
 function streamStyle(n: number, x: number, y: number) {
@@ -160,16 +172,32 @@ function onParallax(e: PointerEvent) {
     x: ((e.clientX - r.left) / r.width - 0.5) * -14,
     y: ((e.clientY - r.top) / r.height - 0.5) * -9,
   };
+  if (hoverMode.value) {
+    posTarget.value = Math.min(94, Math.max(6, ((e.clientX - r.left) / r.width) * 100));
+  }
 }
 
 function resetParallax() {
   par.value = { x: 0, y: 0 };
+  if (hoverMode.value) posTarget.value = 50;
 }
 
 onMounted(() => {
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  hoverMode.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (hoverMode.value && !reduceMotion) {
+    const tick = () => {
+      pos.value += (posTarget.value - pos.value) * 0.1;
+      if (Math.abs(posTarget.value - pos.value) < 0.05) pos.value = posTarget.value;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
 });
-onBeforeUnmount(() => resetParallax());
+onBeforeUnmount(() => {
+  resetParallax();
+  if (raf) cancelAnimationFrame(raf);
+});
 </script>
 
 <style scoped>
@@ -196,7 +224,7 @@ onBeforeUnmount(() => resetParallax());
   z-index: 2;
 }
 
-.hs-stage:not(.is-dragging) .hs-layer-top {
+.hs-stage:not(.is-dragging):not(.is-hover) .hs-layer-top {
   transition: clip-path 300ms var(--ease-out);
 }
 
@@ -418,6 +446,11 @@ onBeforeUnmount(() => resetParallax());
 .hs-divider:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+/* Desktop hover mode: the blend follows the cursor, so the divider UI disappears. */
+.hs-stage.is-hover .hs-divider {
+  display: none;
 }
 
 /* Mobile: shorter stage, copy is rendered by the page below the hero instead. */
