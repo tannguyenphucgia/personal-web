@@ -104,6 +104,7 @@ let reduceMotion = false;
 let raf = 0;
 let mouseY = 0.5; // 0..1 of stage height
 let rowPos: number[] = []; // per-row boundary, % of width
+let spreadEma = 0; // smoothed wake width so the dissolve fades out instead of popping
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
 
@@ -162,15 +163,27 @@ function applyZigzag() {
   pts.push('0 100%');
   el.style.clipPath = `polygon(${pts.join(',')})`;
 
-  /* While the edge is moving, dissolve it into fading hex cells; crisp wall once settled. */
+  /* While the edge moves, dissolve it into whole hex cells; ease back to the crisp wall.
+     spreadEma rises instantly with the wake but decays slowly, so the band narrows into
+     the sharp shape instead of jumping. Alpha steps are quantized per cell column. */
   const spread = hi - lo;
-  if (spread > 1.2) {
-    const from = Math.max(0, lo - 2);
-    const to = Math.min(100, hi + 2);
-    const masks = `linear-gradient(to right, #000 ${from - 1}%, transparent ${from}%), url("${HEX_TILE}"), linear-gradient(to right, #000 ${from}%, transparent ${to}%)`;
+  spreadEma = Math.max(spread, spreadEma * 0.93);
+  if (spreadEma > 0.3) {
+    const cell = CELL_W;
+    const fromPx = Math.floor((((lo - 1) / 100) * w) / cell) * cell;
+    const toPx = Math.ceil((((lo + Math.max(spreadEma, spread) + 1.5) / 100) * w) / cell) * cell;
+    const n = Math.max(1, Math.round((toPx - fromPx) / cell));
+    let band = `linear-gradient(to right, #000 0px, #000 ${fromPx}px`;
+    for (let k = 0; k < n; k++) {
+      const a = (1 - (k + 1) / (n + 1)).toFixed(3);
+      band += `, rgba(0,0,0,${a}) ${fromPx + k * cell}px ${fromPx + (k + 1) * cell}px`;
+    }
+    band += `, transparent ${toPx}px)`;
+    const masks = `linear-gradient(to right, #000 ${fromPx}px, transparent ${fromPx}px), url("${HEX_TILE}"), ${band}`;
     el.style.maskImage = masks;
     el.style.webkitMaskImage = masks;
   } else {
+    spreadEma = 0;
     el.style.maskImage = '';
     el.style.webkitMaskImage = '';
   }
