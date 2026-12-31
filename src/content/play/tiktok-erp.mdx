@@ -16,6 +16,9 @@ heroTitle: "TikTok Shop ERP"
 import { Image } from 'astro:assets';
 import imgSheet from '../../assets/play/tiktok-erp/orders-sheet.jpg';
 import imgIncome from '../../assets/play/tiktok-erp/income-dashboard.jpg';
+import imgApp from '../../assets/play/tiktok-erp/app-dashboard.png';
+import imgOrders from '../../assets/play/tiktok-erp/app-orders.png';
+import imgDisputes from '../../assets/play/tiktok-erp/app-disputes.png';
 
 <hr />
 
@@ -48,6 +51,22 @@ The results: zero manual copy-paste, full cashflow visibility, staff hours on da
 ## When Sheets hit its ceiling
 
 That setup ran well until more shops joined, then Google Sheets started to creak. So it grew into a proper ERP: a web app that now runs several TikTok shops in one place. Orders in, orders out, returns and complaints, all tracked on a real database.
+
+<figure>
+  <Image src={imgApp} alt="The ERP overview screen, order counts and revenue per status across three shops, with a full status breakdown table" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>The overview. Every shop, every order status, and the money behind each one.</figcaption>
+</figure>
+
+<div class="photo-row">
+<figure>
+  <Image src={imgOrders} alt="The orders screen, a long table of orders with status badges, payment amounts and timestamps, filterable by shop and status" widths={[800, 1600]} sizes="(min-width: 64rem) 464px, 100vw" />
+  <figcaption>Orders, searchable and filtered by shop or status.</figcaption>
+</figure>
+<figure>
+  <Image src={imgDisputes} alt="The complaints screen, a list of refund disputes with order links, amounts, handling status and notes" widths={[800, 1600]} sizes="(min-width: 64rem) 464px, 100vw" />
+  <figcaption>Complaints get their own queue, each one tied back to its order.</figcaption>
+</figure>
+</div>
 
 It is live and running today. Every shop, one system.
 
