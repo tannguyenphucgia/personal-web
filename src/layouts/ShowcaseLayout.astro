@@ -33,6 +33,28 @@ const { title, description, kicker, heroTitle,
   </article>
 </BaseLayout>
 
+<script>
+  // Muted clips: start playing the first time they scroll into view, loop forever,
+  // pause offscreen. Users keep the controls; reduced-motion users keep the poster.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const v = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting) v.play().catch(() => {});
+          else v.pause();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    document.querySelectorAll<HTMLVideoElement>('.showcase-prose video[muted]').forEach((v) => {
+      v.loop = true;
+      v.muted = true;
+      io.observe(v);
+    });
+  }
+</script>
+
 <style>
   .showcase {
     max-width: 61.25rem;
