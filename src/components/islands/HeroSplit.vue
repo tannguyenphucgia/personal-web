@@ -113,9 +113,9 @@ const topLayerStyle = computed(() => {
   return { clipPath: clip.value };
 });
 
-/* Hex-edge geometry: pointy-top cells, 24.25px wide, 42px tall. */
+/* Hex-edge geometry: pointy-top cells, 24.25px wide, 42px vertical period. */
 const CELL_W = 24.25;
-const ROW_H = 21;
+const BAND_H = 42;
 
 function applyZigzag() {
   const el = topEl.value;
@@ -123,20 +123,26 @@ function applyZigzag() {
   if (!el || !st) return;
   const h = st.clientHeight;
   const w = st.clientWidth;
-  const rows = Math.ceil(h / ROW_H);
-  if (rowPos.length !== rows + 1) rowPos = new Array(rows + 1).fill(pos.value);
+  const bands = Math.ceil(h / BAND_H) + 1;
+  if (rowPos.length !== bands) rowPos = new Array(bands).fill(pos.value);
   const target = posTarget.value;
-  for (let i = 0; i <= rows; i++) {
-    const rowY = (i * ROW_H) / h;
+  for (let j = 0; j < bands; j++) {
+    const rowY = (j * BAND_H) / h;
     const dist = Math.abs(rowY - mouseY);
-    const rate = 0.28 * Math.max(0, 1 - dist * 3.2) + 0.035;
-    rowPos[i] += (target - rowPos[i]) * rate;
+    const rate = 0.26 * Math.max(0, 1 - dist * 3.2) + 0.035;
+    rowPos[j] += (target - rowPos[j]) * rate;
   }
+  /* Trace true honeycomb cell walls: diag out, wall down, diag in, wall down (1-2-1-2). */
+  const hw = CELL_W / 2;
   const pts: string[] = ['0 0'];
-  for (let i = 0; i <= rows; i++) {
-    const xPx = Math.round(((rowPos[i] / 100) * w) / (CELL_W / 2)) * (CELL_W / 2);
-    const zig = i % 2 === 0 ? CELL_W / 2 : -CELL_W / 2;
-    pts.push(`${(xPx + zig).toFixed(1)}px ${i * ROW_H}px`);
+  for (let j = 0; j < bands; j++) {
+    const y = j * BAND_H;
+    const x = Math.round(((rowPos[j] / 100) * w) / CELL_W) * CELL_W;
+    pts.push(`${x}px ${y}px`);
+    pts.push(`${(x + hw).toFixed(1)}px ${y + 7}px`);
+    pts.push(`${(x + hw).toFixed(1)}px ${y + 21}px`);
+    pts.push(`${x}px ${y + 28}px`);
+    pts.push(`${x}px ${y + BAND_H}px`);
   }
   pts.push('0 100%');
   el.style.clipPath = `polygon(${pts.join(',')})`;
