@@ -140,12 +140,12 @@ function applyEdge() {
   for (let j = 0; j < bands; j++) {
     const rowY = (j * BAND_H) / h;
     const dist = Math.abs(rowY - mouseY);
-    const rate = 0.24 * Math.max(0, 1 - dist * 3.2) + 0.08;
+    const rate = 0.1 * Math.max(0, 1 - dist * 3.2) + 0.03;
     rowPos[j] += (target - rowPos[j]) * rate;
     const lead = Math.abs(target - rowPos[j]);
     if (lead > spread) spread = lead;
   }
-  spreadEma = Math.max(spread, spreadEma * 0.93);
+  spreadEma = Math.max(spread, spreadEma * 0.96);
   if (spreadEma < 0.15) spreadEma = 0;
   const emaPx = (spreadEma / 100) * w;
 
@@ -159,33 +159,42 @@ function applyEdge() {
     const x = Math.round(((rowPos[j] / 100) * w) / CELL_W) * CELL_W;
     xs.push(x);
     d += ` L${x} ${y} L${x + hw} ${y + 7} L${x + hw} ${y + 21} L${x} ${y + 28} L${x} ${y + BAND_H}`;
-    const cx = x + Math.ceil(emaPx / CELL_W) * CELL_W + CELL_W; // clip fallback covers dissolve zone
+    const cx = x + 11 * CELL_W; // clip fallback covers the dissolve zone
     clipPts += `,${cx}px ${y}px,${cx}px ${y + BAND_H}px`;
   }
   d += ` L0 ${h} Z`;
   el.style.clipPath = `polygon(${clipPts},0 100%)`;
 
-  /* Dissolve: a tight fringe of whole hex cells ahead of each row's wall. Opacity is a
-     fixed ladder per cell position, so a cell's look never changes while it exists —
-     cells only pop in/out whole. The mask re-rasterizes only when that happens. */
-  const ALPHAS = [0.72, 0.5, 0.3, 0.14];
+  /* Dissolve: a constant-width zone (~10 cells) of gapless hex cells ahead of each
+     row's wall. Alpha falls off across the zone with a deterministic per-cell jitter
+     (stable in the absolute lattice), scaled by the motion envelope — so one world
+     disintegrates into fragments while the other emerges, then melts away at rest.
+     Alphas quantize to 0.08 steps so cells fade in visible steps, not pops. */
+  const ZONE = 10;
+  const env = Math.min(1, spreadEma / 2.5);
   let cells = '';
   if (emaPx > 2) {
     for (let j = 0; j < bands; j++) {
       const y = j * BAND_H;
       const x = xs[j];
-      const leadPx = (Math.abs(target - rowPos[j]) / 100) * w;
-      const n = Math.min(4, Math.floor(leadPx / CELL_W + 0.5));
-      for (let i = 0; i < n; i++) {
-        const a = ALPHAS[i];
-        cells += `<use href="#c" x="${x + CELL_W * (i + 1)}" y="${y + 14}" opacity="${a}"/>`;
-        cells += `<use href="#c" x="${(x + hw + CELL_W * (i + 1)).toFixed(1)}" y="${y + 35}" opacity="${a}"/>`;
+      for (let i = 0; i < ZONE; i++) {
+        for (let rrow = 0; rrow < 2; rrow++) {
+          const cxp = x + CELL_W * (i + 1) + (rrow ? hw : 0);
+          const cyp = y + (rrow ? 35 : 14);
+          const col = Math.round(cxp / CELL_W);
+          const rowIdx = j * 2 + rrow;
+          const jit = Math.abs(Math.sin(col * 127.1 + rowIdx * 311.7) * 43758.5453) % 1;
+          let a = env * (1 - (i + 1) / (ZONE + 1) + (jit - 0.5) * 0.38);
+          a = Math.round(Math.max(0, Math.min(1, a)) / 0.08) * 0.08;
+          if (a < 0.08) continue;
+          cells += `<use href="#c" x="${cxp.toFixed(1)}" y="${cyp}" opacity="${a.toFixed(2)}"/>`;
+        }
       }
     }
   }
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
-    `<defs><polygon id="c" points="0,-12.9 11.15,-6.44 11.15,6.44 0,12.9 -11.15,6.44 -11.15,-6.44"/></defs>` +
+    `<defs><polygon id="c" points="0,-14.1 12.13,-7.05 12.13,7.05 0,14.1 -12.13,7.05 -12.13,-7.05"/></defs>` +
     `<g fill="#fff"><path d="${d}"/>${cells}</g></svg>`;
   if (svg !== lastMask) {
     lastMask = svg;
