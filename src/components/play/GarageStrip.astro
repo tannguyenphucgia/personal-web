@@ -1,0 +1,116 @@
+---
+import { Image } from 'astro:assets';
+import print93 from '../../assets/covers/print-camry-93.jpg';
+import print86 from '../../assets/covers/print-camry-86.jpg';
+import print02 from '../../assets/covers/print-camry-02.jpg';
+
+const prints = [
+  { href: '/play/camry-93', img: print93, year: "'93", note: 'First car, still here', alt: 'A black Camry under an orange sunset sky.', tilt: '-3.2deg', lift: '0.6rem' },
+  { href: '/play/camry-86', img: print86, year: "'86", note: 'A beautiful lemon', alt: 'A dark blue Camry facing the camera at night, headlights on.', tilt: '1.8deg', lift: '-0.4rem' },
+  { href: '/play/camry-02', img: print02, year: "'02", note: 'Not cheap to fuel', alt: 'A champagne Camry V6 at night with a lit tower behind.', tilt: '-1.4deg', lift: '0.9rem' },
+];
+---
+
+<ul class="garage" aria-label="Three Camrys, in the order I owned them">
+  {
+    prints.map((p, i) => (
+      <li class="print" style={`--tilt:${p.tilt}; --lift:${p.lift}; --i:${i}`}>
+        <a href={p.href}>
+          <Image src={p.img} alt={p.alt} widths={[360, 720]} sizes="(min-width: 48rem) 320px, 70vw" />
+          <span class="print-cap">
+            <span class="print-year">{p.year}</span>
+            <span class="print-note">{p.note}</span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .garage {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(1.25rem, 0.5rem + 3vw, 3rem);
+    padding-block: 1.5rem 2.5rem;
+  }
+
+  .print {
+    flex: 0 1 min(20rem, 70vw);
+    transform: translateY(var(--lift)) rotate(var(--tilt));
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .print a {
+    display: block;
+    text-decoration: none;
+    background: #f6efdc;
+    padding: 0.7rem 0.7rem 0.4rem;
+    border-radius: var(--radius-sm);
+    box-shadow:
+      0 1px 0 rgb(25 58 62 / 0.12),
+      0 14px 28px -12px rgb(25 58 62 / 0.45);
+    position: relative;
+  }
+
+  /* a strip of tape holding each print down */
+  .print a::before {
+    content: '';
+    position: absolute;
+    top: -0.65rem;
+    left: 50%;
+    width: 4.5rem;
+    height: 1.35rem;
+    transform: translateX(-50%) rotate(calc(var(--tilt) * -1.5));
+    background: rgb(215 174 89 / 0.55);
+    box-shadow: 0 1px 2px rgb(25 58 62 / 0.15);
+  }
+
+  .print :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    filter: sepia(0.18) saturate(0.92) contrast(1.03);
+  }
+
+  .print-cap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.7rem 0.2rem 0.5rem;
+    color: var(--color-navy);
+  }
+
+  .print-year {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--text-xl);
+    line-height: 1;
+    color: var(--color-brown);
+  }
+
+  .print-note {
+    font-family: var(--font-serif);
+    font-size: var(--text-md);
+    line-height: 1.2;
+  }
+
+  @media (hover: hover) {
+    .print:hover,
+    .print:focus-within {
+      transform: translateY(-0.4rem) rotate(0deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .print {
+      transition: none;
+    }
+  }
+</style>

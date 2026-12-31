@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { timeline } from '../data/timeline';
 import { site } from '../data/site';
+import GarageStrip from '../components/play/GarageStrip.astro';
 
 const enjoy = [
   'Turning a messy spreadsheet into a tool that other people can actually use.',
@@ -90,9 +91,9 @@ const enjoy = [
           across the homepage of this site.
           More of that lives on the <a class="link" href="/play#beyond-the-screen">Play</a> page.
         </p>
-        {/* TODO-TAN: replace this stub with a short real car story (what you drive or want to drive, a trip, a repair that went wrong) and a photo or two. */}
       </div>
     </div>
+    <GarageStrip />
   </section>
 
   <section class="section container contact" aria-labelledby="contact-title" data-reveal>
