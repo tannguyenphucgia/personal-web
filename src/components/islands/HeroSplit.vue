@@ -43,7 +43,7 @@
       </div>
 
       <!-- Corporate world (top layer, revealed on the left) -->
-      <div class="hs-layer hs-layer-top" :style="topLayerStyle">
+      <div class="hs-layer hs-layer-top" ref="topEl" :style="topLayerStyle">
         <div class="hs-scene">
           <div class="hs-depth" style="--d: 0.25">
             <img src="/images/hero/hero-corporate-wall.webp" alt="" draggable="false" />
@@ -94,6 +94,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const root = ref<HTMLElement | null>(null);
 const stage = ref<HTMLElement | null>(null);
+const topEl = ref<HTMLElement | null>(null);
 const pos = ref(50);
 const posTarget = ref(50);
 const dragging = ref(false);
@@ -101,40 +102,45 @@ const hoverMode = ref(false);
 const par = ref({ x: 0, y: 0 });
 let reduceMotion = false;
 let raf = 0;
+let mouseY = 0.5; // 0..1 of stage height
+let rowPos: number[] = []; // per-row boundary, % of width
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
 
-/* Hex tile for the mechanical dissolve edge (pointy-top grid, small gaps between cells). */
-const HEX_TILE =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="24.25" height="42"><g fill="black">` +
-      `<polygon points="12.1,-2.4 23.25,4.06 23.25,16.94 12.1,23.4 0.97,16.94 0.97,4.06"/>` +
-      `<polygon points="0,18.6 11.15,25.06 11.15,37.94 0,44.4 -11.15,37.94 -11.15,25.06"/>` +
-      `<polygon points="24.25,18.6 35.4,25.06 35.4,37.94 24.25,44.4 13.1,37.94 13.1,25.06"/>` +
-      `</g></svg>`
-  );
-
-/* Desktop: hex-dissolve edge following the cursor. Touch: hard draggable divider. */
+/* Desktop: the zigzag clip is driven imperatively from the rAF loop. Touch: hard divider. */
 const topLayerStyle = computed(() => {
-  if (hoverMode.value) {
-    const p = pos.value;
-    /* Order matters: composited bottom-up as (band, then hex∩band, then solid ∪ that). */
-    const masks = `linear-gradient(to right, #000 ${p - 7.5}%, transparent ${p - 6}%), url("${HEX_TILE}"), linear-gradient(to right, #000 ${p - 8}%, transparent ${p + 6}%)`;
-    return {
-      maskImage: masks,
-      maskRepeat: 'no-repeat, repeat, no-repeat',
-      maskSize: '100% 100%, 24.25px 42px, 100% 100%',
-      maskComposite: 'add, intersect, add',
-      WebkitMaskImage: masks,
-      WebkitMaskRepeat: 'no-repeat, repeat, no-repeat',
-      WebkitMaskSize: '100% 100%, 24.25px 42px, 100% 100%',
-      WebkitMaskComposite: 'source-over, source-in, source-over',
-      pointerEvents: 'none' as const,
-    };
-  }
+  if (hoverMode.value) return { pointerEvents: 'none' as const };
   return { clipPath: clip.value };
 });
+
+/* Hex-edge geometry: pointy-top cells, 24.25px wide, 42px tall. */
+const CELL_W = 24.25;
+const ROW_H = 21;
+
+function applyZigzag() {
+  const el = topEl.value;
+  const st = stage.value;
+  if (!el || !st) return;
+  const h = st.clientHeight;
+  const w = st.clientWidth;
+  const rows = Math.ceil(h / ROW_H);
+  if (rowPos.length !== rows + 1) rowPos = new Array(rows + 1).fill(pos.value);
+  const target = posTarget.value;
+  for (let i = 0; i <= rows; i++) {
+    const rowY = (i * ROW_H) / h;
+    const dist = Math.abs(rowY - mouseY);
+    const rate = 0.28 * Math.max(0, 1 - dist * 3.2) + 0.035;
+    rowPos[i] += (target - rowPos[i]) * rate;
+  }
+  const pts: string[] = ['0 0'];
+  for (let i = 0; i <= rows; i++) {
+    const xPx = Math.round(((rowPos[i] / 100) * w) / (CELL_W / 2)) * (CELL_W / 2);
+    const zig = i % 2 === 0 ? CELL_W / 2 : -CELL_W / 2;
+    pts.push(`${(xPx + zig).toFixed(1)}px ${i * ROW_H}px`);
+  }
+  pts.push('0 100%');
+  el.style.clipPath = `polygon(${pts.join(',')})`;
+}
 
 /* Deterministic pseudo-random smoke variation per stream. */
 function streamStyle(n: number, x: number, y: number) {
@@ -191,6 +197,7 @@ function onParallax(e: PointerEvent) {
   };
   if (hoverMode.value) {
     posTarget.value = Math.min(94, Math.max(6, ((e.clientX - r.left) / r.width) * 100));
+    mouseY = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
   }
 }
 
@@ -204,8 +211,7 @@ onMounted(() => {
   hoverMode.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (hoverMode.value && !reduceMotion) {
     const tick = () => {
-      pos.value += (posTarget.value - pos.value) * 0.1;
-      if (Math.abs(posTarget.value - pos.value) < 0.05) pos.value = posTarget.value;
+      applyZigzag();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
