@@ -1,0 +1,80 @@
+---
+title: The 2026 Hackathon
+description: Our Port team spent the APAC Hackathon in Ho Chi Minh City on a tool that helps plan small ports in the Philippines.
+section: digital-experiments
+kind: article
+date: 2026-10-01
+status: Completed
+coverImage:
+  src: ../../assets/covers/cover-hackathon-2026.jpg
+  alt: "The Port team at the APAC Hackathon 2026 in Ho Chi Minh City, six people in white polo shirts giving thumbs up in front of a painted mural."
+tags: [hackathon, ports, gis, planning]
+placeholder: false
+---
+
+import { Image } from 'astro:assets';
+import imgHuddle from '../../assets/play/hackathon/mural-huddle.jpg';
+import imgLaugh from '../../assets/play/hackathon/laughing-at-laptop.jpg';
+import imgPresent from '../../assets/play/hackathon/presenting.jpg';
+import imgSelfie from '../../assets/play/hackathon/selfie.jpg';
+
+In 2026 the APAC Hackathon came to Ho Chi Minh City. Teams from across the region got a real problem, a short time and a room full of laptops. I was in Team 3, the Port team, and our project was called the Farm-to-Market Port Planner.
+
+## The problem
+
+A Farm-to-Market Port is a small to medium port in a remote area, the kind that links farms and fishing communities to the markets that buy from them. In the Philippines these are often in island communities and hard to reach places. They carry goods and people, they handle tourism, and they are the way in when a disaster hits.
+
+The challenge was to make planning one of these ports faster. Not by drawing every one by hand, but by building a standard approach that adapts to the site. The brief asked for four things:
+
+- A set of rules that reads the conditions of a site and recommends the right port setup.
+- A layout that is generated automatically from the site and what the port needs to do.
+- An indicative cost in Philippine pesos.
+- A way to compare several layouts side by side.
+
+<figure>
+  <Image src={imgHuddle} alt="Five team members gathered around laptops in front of a painted mural, discussing the work" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>Working it out around the laptops.</figcaption>
+</figure>
+
+## What we worked with
+
+The inputs were the kind a planner would start from: satellite imagery, the coastline, water depth and land height around the site, plus what the port has to serve, such as the goods moving through it, the vessels that call, the road links and what the local community needs, including disaster relief and passenger travel.
+
+## What we built
+
+The team put together a workflow that takes a site and turns it into a first concept layout, so a planner can judge it quickly instead of starting from a blank page. It ended with a live demo.
+
+We were open about the limits, because a concept tool that hides its assumptions is worse than none:
+
+- There was no site survey, so every layout rests on assumptions.
+- Sites with existing buildings were left out.
+- Dredging and reclamation were not options on the site map.
+- Vessel timings and sizes were assumed, and so was storage time for all cargo, set at three days.
+- The road network was not optimised yet.
+
+<figure>
+  <Image src={imgLaugh} alt="Four team members laughing together over a laptop" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>Team 3 at work.</figcaption>
+</figure>
+
+## Showing it
+
+Each team presented to the room. Ours ended with a live demo, which is the honest way to show a tool: it either works in front of everyone or it does not.
+
+<figure>
+  <Image src={imgPresent} alt="A team member speaking into a microphone while two teammates look on" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>Answering questions after the demo.</figcaption>
+</figure>
+
+## What comes next
+
+The tool is a starting point. The next steps we listed were to refine the workflow with more data about each site, to ask port planners and architects to improve the planning rules, to turn the output into proper layout drawings, and to add more constraints so the layouts can be optimised.
+
+<figure>
+  <Image src={imgSelfie} alt="A selfie of three team members giving a peace sign and a thumbs up in the conference room" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption>Three of us in the session room.</figcaption>
+</figure>
+
+## The team
+
+Tan Phuc Gia Nguyen, Nhan Hoang Nguyen, Duc Tien Vu, Damarla Rithwez, John Vincent Pilarca and Khang Le Nguyen.
