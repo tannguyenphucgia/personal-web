@@ -140,7 +140,7 @@ function applyEdge() {
   for (let j = 0; j < bands; j++) {
     const rowY = (j * BAND_H) / h;
     const dist = Math.abs(rowY - mouseY);
-    const rate = 0.26 * Math.max(0, 1 - dist * 3.2) + 0.035;
+    const rate = 0.24 * Math.max(0, 1 - dist * 3.2) + 0.08;
     rowPos[j] += (target - rowPos[j]) * rate;
     const lead = Math.abs(target - rowPos[j]);
     if (lead > spread) spread = lead;
@@ -165,20 +165,19 @@ function applyEdge() {
   d += ` L0 ${h} Z`;
   el.style.clipPath = `polygon(${clipPts},0 100%)`;
 
-  /* Dissolve: whole hex cells on the true lattice ahead of each row's wall, fading out.
-     Everything is snapped to the cell grid, so the mask string only changes when cells
-     actually pop; we re-rasterize the data URL only then. */
+  /* Dissolve: a tight fringe of whole hex cells ahead of each row's wall. Opacity is a
+     fixed ladder per cell position, so a cell's look never changes while it exists —
+     cells only pop in/out whole. The mask re-rasterizes only when that happens. */
+  const ALPHAS = [0.72, 0.5, 0.3, 0.14];
   let cells = '';
   if (emaPx > 2) {
-    const fade = Math.min(1, spreadEma / 1.2);
     for (let j = 0; j < bands; j++) {
       const y = j * BAND_H;
       const x = xs[j];
-      const lead = Math.max(0, ((Math.abs(target - rowPos[j]) / 100) * w) * 0.9 + emaPx * 0.35);
-      const n = Math.min(9, Math.round(lead / CELL_W));
+      const leadPx = (Math.abs(target - rowPos[j]) / 100) * w;
+      const n = Math.min(4, Math.floor(leadPx / CELL_W + 0.5));
       for (let i = 0; i < n; i++) {
-        const a = Math.round((1 - (i + 0.6) / (n + 1)) * fade * 10) / 10;
-        if (a < 0.05) continue;
+        const a = ALPHAS[i];
         cells += `<use href="#c" x="${x + CELL_W * (i + 1)}" y="${y + 14}" opacity="${a}"/>`;
         cells += `<use href="#c" x="${(x + hw + CELL_W * (i + 1)).toFixed(1)}" y="${y + 35}" opacity="${a}"/>`;
       }
