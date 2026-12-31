@@ -104,6 +104,38 @@ const { title, description, kicker, heroTitle, chips = [],
 <style is:global>
   /* Showcase prose follows the approved case-study HTML: plain serif headings,
      no section numbering, no heading borders. */
+  .showcase-prose .photo-row {
+    display: flex;
+    gap: var(--gap);
+    align-items: flex-start;
+    margin-top: 2rem;
+  }
+
+  .showcase-prose .photo-row figure {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .showcase-prose .photo-row img,
+  .showcase-prose .photo-row .photo-video {
+    margin-top: 0;
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .showcase-prose .photo-video {
+    border: 2px solid var(--color-navy);
+    border-radius: 4px;
+  }
+
+  @media (max-width: 40rem) {
+    .showcase-prose .photo-row {
+      flex-direction: column;
+    }
+  }
+
   .showcase-prose h2 {
     border-top: none;
     padding-top: 0;
