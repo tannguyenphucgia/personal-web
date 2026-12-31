@@ -3,20 +3,24 @@ import { Image } from 'astro:assets';
 import print93 from '../../assets/covers/print-camry-93.jpg';
 import print86 from '../../assets/covers/print-camry-86.jpg';
 import print02 from '../../assets/covers/print-camry-02.jpg';
+import printGn from '../../assets/covers/print-gn125.jpg';
+import printSpacy from '../../assets/covers/print-spacy.jpg';
 
 const prints = [
   { href: '/play/camry-93', img: print93, year: "'93", note: 'First car, still here', alt: 'A black Camry under an orange sunset sky.', tilt: '-3.2deg', lift: '0.6rem' },
   { href: '/play/camry-86', img: print86, year: "'86", note: 'A beautiful lemon', alt: 'A dark blue Camry facing the camera at night, headlights on.', tilt: '1.8deg', lift: '-0.4rem' },
   { href: '/play/camry-02', img: print02, year: "'02", note: 'Not cheap to fuel', alt: 'A champagne Camry V6 at night with a lit tower behind.', tilt: '-1.4deg', lift: '0.9rem' },
+  { href: '/play/gn125-99', img: printGn, year: "GN125 '99", note: "Little bro's first bike", alt: 'A matte black Suzuki GN125 parked on a patterned pavement at night.', tilt: '1.6deg', lift: '-0.3rem' },
+  { href: '/play/spacy-06', img: printSpacy, year: "Spacy '06", note: 'The old money scooter', alt: 'A white Honda Spacy scooter parked beside a pedestrian crossing.', tilt: '-2.2deg', lift: '0.7rem' },
 ];
 ---
 
-<ul class="garage" aria-label="Three Camrys, in the order I owned them">
+<ul class="garage" aria-label="Three Camrys and two bikes">
   {
     prints.map((p, i) => (
       <li class="print" style={`--tilt:${p.tilt}; --lift:${p.lift}; --i:${i}`}>
         <a href={p.href}>
-          <Image src={p.img} alt={p.alt} widths={[360, 720]} sizes="(min-width: 48rem) 320px, 70vw" />
+          <Image src={p.img} alt={p.alt} widths={[360, 720]} sizes="(min-width: 48rem) 232px, 70vw" />
           <span class="print-cap">
             <span class="print-year">{p.year}</span>
             <span class="print-note">{p.note}</span>
@@ -40,7 +44,7 @@ const prints = [
   }
 
   .print {
-    flex: 0 1 min(20rem, 70vw);
+    flex: 0 1 min(14.5rem, 70vw);
     transform: translateY(var(--lift)) rotate(var(--tilt));
     transition: transform 400ms var(--ease-out);
   }
@@ -82,6 +86,7 @@ const prints = [
   .print-cap {
     display: flex;
     align-items: baseline;
+    flex-wrap: wrap;
     gap: 0.6rem;
     padding: 0.7rem 0.2rem 0.5rem;
     color: var(--color-navy);
@@ -90,7 +95,7 @@ const prints = [
   .print-year {
     font-family: var(--font-serif);
     font-style: italic;
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     line-height: 1;
     color: var(--color-brown);
   }
