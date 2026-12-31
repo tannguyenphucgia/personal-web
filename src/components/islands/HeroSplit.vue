@@ -104,7 +104,9 @@ let reduceMotion = false;
 let raf = 0;
 let mouseY = 0.5; // 0..1 of stage height
 let rowPos: number[] = []; // per-row boundary, % of width
-let spreadEma = 0; // smoothed wake width so the dissolve fades out instead of popping
+let rowVel: number[] = []; // spring velocity per row, %/s
+let zoneEma = 1; // dissolve zone width in cells, damped
+let lastT = 0;
 let lastMask = ''; // only touch style.maskImage when the snapped geometry changed
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
@@ -127,80 +129,97 @@ const topLayerStyle = computed(() => {
 const CELL_W = 24.25;
 const BAND_H = 42;
 
-function applyEdge() {
+function applyEdge(now: number) {
   const el = topEl.value;
   const st = stage.value;
   if (!el || !st) return;
+  const dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016);
+  lastT = now;
   const h = st.clientHeight;
   const w = st.clientWidth;
   const bands = Math.ceil(h / BAND_H) + 1;
-  if (rowPos.length !== bands) rowPos = new Array(bands).fill(pos.value);
+  if (rowPos.length !== bands) {
+    rowPos = new Array(bands).fill(pos.value);
+    rowVel = new Array(bands).fill(0);
+  }
   const target = posTarget.value;
-  let spread = 0;
+
+  /* Critically damped spring per row: natural deceleration, frame-rate independent,
+     and re-targeting mid-flight continues seamlessly from current position+velocity. */
+  let maxLead = 0;
+  let maxVel = 0;
   for (let j = 0; j < bands; j++) {
     const rowY = (j * BAND_H) / h;
     const dist = Math.abs(rowY - mouseY);
-    const rate = 0.1 * Math.max(0, 1 - dist * 3.2) + 0.03;
-    rowPos[j] += (target - rowPos[j]) * rate;
+    const omega = 3.2 + 9 * Math.max(0, 1 - dist * 3.2);
+    const acc = -2 * omega * rowVel[j] - omega * omega * (rowPos[j] - target);
+    rowVel[j] += acc * dt;
+    rowPos[j] += rowVel[j] * dt;
     const lead = Math.abs(target - rowPos[j]);
-    if (lead > spread) spread = lead;
+    if (lead > maxLead) maxLead = lead;
+    const av = Math.abs(rowVel[j]);
+    if (av > maxVel) maxVel = av;
   }
-  spreadEma = Math.max(spread, spreadEma * 0.96);
-  if (spreadEma < 0.15) spreadEma = 0;
-  const emaPx = (spreadEma / 100) * w;
 
-  /* Solid wall: trace honeycomb cell walls (diag out, wall down, diag in, wall down). */
+  /* Dissolve zone width (in cells) follows displacement + velocity, damped both ways:
+     blooms with motion, contracts progressively as the springs slow, rests at ~1 cell. */
+  const leadCells = ((maxLead / 100) * w) / CELL_W;
+  const velCells = ((maxVel / 100) * w) / CELL_W;
+  const zoneTarget = Math.min(10, 1 + leadCells * 0.85 + velCells * 0.1);
+  zoneEma += (zoneTarget - zoneEma) * Math.min(1, 5 * dt);
+  const effZonePx = zoneEma * CELL_W;
+
   const hw = CELL_W / 2;
   const xs: number[] = [];
-  let d = 'M0 0';
+  let minX = Infinity;
   let clipPts = '0 0';
   for (let j = 0; j < bands; j++) {
     const y = j * BAND_H;
     const x = Math.round(((rowPos[j] / 100) * w) / CELL_W) * CELL_W;
     xs.push(x);
-    d += ` L${x} ${y} L${x + hw} ${y + 7} L${x + hw} ${y + 21} L${x} ${y + 28} L${x} ${y + BAND_H}`;
-    const cx = x + 11 * CELL_W; // clip fallback covers the dissolve zone
+    if (x < minX) minX = x;
+    const cx = x + (Math.ceil(zoneEma) + 2) * CELL_W; // clip fallback covers the dissolve zone
     clipPts += `,${cx}px ${y}px,${cx}px ${y + BAND_H}px`;
   }
-  d += ` L0 ${h} Z`;
   el.style.clipPath = `polygon(${clipPts},0 100%)`;
 
-  /* Dissolve zone: alpha always runs ~1 at the wall -> 0 at the far side, so the blend
-     into solid teal is seamless. The motion envelope scales the ZONE WIDTH, never the
-     near-wall opacity. Jitter is parabolic (zero at both ends) so randomness varies the
-     middle without overriding the progression. Staggered rows start at the interlock
-     cell (x+hw) or the wall teeth leave uncovered holes. */
-  const ZONE = 10;
-  const env = Math.min(1, spreadEma / 2.5);
-  const effZonePx = Math.max(1.5, ZONE * env) * CELL_W;
+  /* The mask is a rect plus whole hexagons on one absolute lattice — every visible
+     boundary is a hexagon edge by construction, so nothing can leave triangular gaps.
+     Solid cells (alpha 1) bridge the rect to each row's frontier; past the frontier the
+     alpha ladder runs 1 -> 0 across the zone with parabolic per-cell jitter. */
+  const rectW = Math.max(0, minX - CELL_W * 2);
   let cells = '';
-  if (emaPx > 2) {
-    for (let j = 0; j < bands; j++) {
-      const y = j * BAND_H;
-      const x = xs[j];
-      for (let i = 0; i <= ZONE; i++) {
-        for (let rrow = 0; rrow < 2; rrow++) {
-          const cxp = rrow ? x + hw + CELL_W * i : x + CELL_W * (i + 1);
-          const cyp = y + (rrow ? 35 : 14);
+  for (let j = 0; j < bands; j++) {
+    const y = j * BAND_H;
+    const x = xs[j];
+    for (let rrow = 0; rrow < 2; rrow++) {
+      const cy = y + (rrow ? 35 : 14);
+      const off = rrow ? hw : 0;
+      const k0 = Math.floor((rectW - CELL_W - off) / CELL_W);
+      const kEnd = Math.ceil((x + effZonePx + CELL_W - off) / CELL_W);
+      for (let k = k0; k <= kEnd; k++) {
+        const cxp = k * CELL_W + off;
+        if (cxp < -CELL_W) continue;
+        let a = 1;
+        if (cxp > x) {
           const t = (cxp - x) / effZonePx;
           if (t > 1.05) continue;
           const base = Math.max(0, 1 - t);
-          const col = Math.round(cxp / CELL_W);
           const rowIdx = j * 2 + rrow;
-          const jit = Math.abs(Math.sin(col * 127.1 + rowIdx * 311.7) * 43758.5453) % 1;
+          const jit = Math.abs(Math.sin(k * 127.1 + rowIdx * 311.7) * 43758.5453) % 1;
           const jitAmp = 0.3 * Math.min(1, 4 * base * (1 - base));
-          let a = base + (jit - 0.5) * jitAmp;
-          a = Math.round(Math.max(0, Math.min(1, a)) / 0.08) * 0.08;
-          if (a < 0.08) continue;
-          cells += `<use href="#c" x="${cxp.toFixed(1)}" y="${cyp}" opacity="${a.toFixed(2)}"/>`;
+          a = Math.round(Math.max(0, Math.min(1, base + (jit - 0.5) * jitAmp)) / 0.06) * 0.06;
+          if (a < 0.06) continue;
+          if (a > 0.94) a = 1;
         }
+        cells += `<use href="#c" x="${cxp.toFixed(1)}" y="${cy}" opacity="${a === 1 ? '1' : a.toFixed(2)}"/>`;
       }
     }
   }
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
-    `<defs><polygon id="c" points="0,-14.1 12.13,-7.05 12.13,7.05 0,14.1 -12.13,7.05 -12.13,-7.05"/></defs>` +
-    `<g fill="#fff"><path d="${d}"/>${cells}</g></svg>`;
+    `<defs><polygon id="c" points="0,-14.4 12.4,-7.2 12.4,7.2 0,14.4 -12.4,7.2 -12.4,-7.2"/></defs>` +
+    `<g fill="#fff"><rect width="${rectW.toFixed(1)}" height="${h}"/>${cells}</g></svg>`;
   if (svg !== lastMask) {
     lastMask = svg;
     const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
@@ -277,8 +296,8 @@ onMounted(() => {
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   hoverMode.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (hoverMode.value && !reduceMotion) {
-    const tick = () => {
-      applyEdge();
+    const tick = (now: number) => {
+      applyEdge(now);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
