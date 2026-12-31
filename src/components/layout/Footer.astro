@@ -6,13 +6,13 @@ const year = new Date().getFullYear();
 
 <footer class="site-footer">
   <div class="container grid">
-    <nav class="col footer-links" style="--md: 6; --lg: 6" aria-label="Footer">
+    <nav id="elsewhere" class="col footer-links" style="--md: 6; --lg: 6" aria-label="Elsewhere">
       <p class="label muted">Elsewhere</p>
       <ul>
         <li>
           <a class="link" href={site.links.linkedin} rel="me noopener" target="_blank">LinkedIn</a>
         </li>
-        <li><a class="link" href={`mailto:${site.email}`}>Email</a></li>
+        <li><a class="link" href={`mailto:${site.email}`}>{site.email}</a></li>
       </ul>
     </nav>
 

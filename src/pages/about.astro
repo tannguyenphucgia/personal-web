@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { timeline } from '../data/timeline';
-import { site } from '../data/site';
 
 const enjoy = [
   'Turning a messy spreadsheet into a tool that other people can actually use.',
@@ -77,19 +76,6 @@ const enjoy = [
       </ol>
     </div>
   </section>
-
-  <section id="contact" class="section container contact" aria-labelledby="contact-title" data-reveal>
-    <div class="grid">
-      <div class="col" style="--md: 4; --lg: 3">
-        <h2 id="contact-title" class="label muted">Contact</h2>
-      </div>
-      <ul class="col contact-list" style="--md: 8; --lg: 9">
-        <li><a class="link heading-lg" href={`mailto:${site.email}`}>{site.email}</a></li>
-        <li><a class="link heading-lg" href={site.links.linkedin} rel="me noopener">LinkedIn</a></li>
-        <li><a class="link heading-lg" href={site.links.github} rel="me noopener">GitHub</a></li>
-      </ul>
-    </div>
-  </section>
 </BaseLayout>
 
 <style>
@@ -100,8 +86,7 @@ const enjoy = [
   }
 
   .enjoy-list,
-  .timeline,
-  .contact-list {
+  .timeline {
     list-style: none;
     padding: 0;
     display: grid;
@@ -134,18 +119,5 @@ const enjoy = [
     .timeline-item {
       grid-template-columns: 10rem 1fr;
     }
-  }
-
-  .contact-list li {
-    border-top: 1px solid var(--color-line);
-    padding-block: 0.5rem;
-  }
-
-  .contact-list a {
-    display: inline-block;
-    padding-block: 0.6rem;
-    min-height: 44px;
-    text-decoration: none;
-    overflow-wrap: anywhere;
   }
 </style>
