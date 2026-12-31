@@ -25,13 +25,14 @@ const latestPlay = (await getCollection('play'))
 
   <section class="hero-copy-mobile" aria-hidden="false">
     <div class="container">
-      <h2 class="heading-xl">I love <em>building</em> things.</h2>
-      <p class="hero-copy-mobile-sub">
-        Hi, I&rsquo;m Tan. I daily a &rsquo;93 Toyota, flip vintage cars and watches, break down
-        numbers and digitalize processes.<br />
-        I like bringing old things back to life, including company workflows.
-      </p>
+      <h2 class="heading-xl">A digital mind.</h2>
+      <p class="hero-copy-mobile-sub">Data, systems and the pursuit of better ways to do things.</p>
       <a class="link-arrow" href="/work">See the work</a>
+      <h2 class="heading-xl hero-copy-mobile-b"><em>An analogue soul.</em></h2>
+      <p class="hero-copy-mobile-sub">
+        Mechanical watches, old vehicles and a fondness for another era.
+      </p>
+      <a class="link-arrow" href="/play">Play with me</a>
     </div>
   </section>
 
@@ -134,6 +135,10 @@ const latestPlay = (await getCollection('play'))
     .hero-copy-mobile em {
       font-style: italic;
       color: var(--color-brown);
+    }
+
+    .hero-copy-mobile-b {
+      margin-top: 1.25rem;
     }
 
     .hero-copy-mobile-sub {

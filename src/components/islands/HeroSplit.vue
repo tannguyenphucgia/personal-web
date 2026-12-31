@@ -31,14 +31,15 @@
             </div>
           </div>
         </div>
-        <div class="hs-copy hs-copy-pers">
-          <h1 class="display hs-title">I love <em>building</em> things.</h1>
-          <p class="hs-sub">
-            Hi, I&rsquo;m Tan. I daily a &rsquo;93 Toyota, flip vintage cars and watches, break
-            down numbers and digitalize processes.<br />
-            I like bringing old things back to life, including company workflows.
-          </p>
+        <div class="hs-copy hs-copy-a on-pers">
+          <h1 class="display hs-title">A digital mind.</h1>
+          <p class="hs-sub">Data, systems and the pursuit of better ways to do things.</p>
           <a class="link-arrow hs-cta" href="/work">See the work</a>
+        </div>
+        <div class="hs-copy hs-copy-b on-pers">
+          <h2 class="display hs-title"><em>An analogue soul.</em></h2>
+          <p class="hs-sub">Mechanical watches, old vehicles and a fondness for another era.</p>
+          <a class="link-arrow hs-cta" href="/play">Play with me</a>
         </div>
       </div>
 
@@ -62,14 +63,15 @@
             </div>
           </div>
         </div>
-        <div class="hs-copy hs-copy-corp">
-          <h1 class="display hs-title" aria-hidden="true">I love <em>building</em> things.</h1>
-          <p class="hs-sub" aria-hidden="true">
-            Hi, I&rsquo;m Tan. I daily a &rsquo;93 Toyota, flip vintage cars and watches, break
-            down numbers and digitalize processes.<br />
-            I like bringing old things back to life, including company workflows.
-          </p>
-          <a class="link-arrow hs-cta" href="/work" tabindex="-1" aria-hidden="true">See the work</a>
+        <div class="hs-copy hs-copy-a on-corp" aria-hidden="true">
+          <p class="display hs-title">A digital mind.</p>
+          <p class="hs-sub">Data, systems and the pursuit of better ways to do things.</p>
+          <span class="link-arrow hs-cta">See the work</span>
+        </div>
+        <div class="hs-copy hs-copy-b on-corp" aria-hidden="true">
+          <p class="display hs-title"><em>An analogue soul.</em></p>
+          <p class="hs-sub">Mechanical watches, old vehicles and a fondness for another era.</p>
+          <span class="link-arrow hs-cta">Play with me</span>
         </div>
       </div>
 
@@ -492,27 +494,37 @@ onBeforeUnmount(() => {
 .hs-copy {
   position: absolute;
   z-index: 3;
-  left: clamp(1.25rem, 4vw, 4.5rem);
-  top: clamp(1.5rem, 7vh, 5rem);
   display: grid;
   grid-template-columns: max-content;
   gap: 1rem;
+}
+
+.hs-copy-a {
+  left: clamp(1.25rem, 4vw, 4.5rem);
+  top: clamp(1.5rem, 7vh, 5rem);
   justify-items: start;
 }
 
-.hs-copy-corp {
+.hs-copy-b {
+  right: clamp(1.25rem, 4vw, 4.5rem);
+  bottom: clamp(2.5rem, 9vh, 6.5rem);
+  justify-items: end;
+  text-align: right;
+}
+
+.on-corp {
   color: var(--color-on-navy);
 }
 
-.hs-copy-corp .hs-title em {
+.on-corp .hs-title em {
   color: var(--color-accent);
 }
 
-.hs-copy-pers {
+.on-pers {
   color: var(--color-navy);
 }
 
-.hs-copy-pers .hs-title em {
+.on-pers .hs-title em {
   color: var(--color-brown);
 }
 
@@ -529,9 +541,8 @@ onBeforeUnmount(() => {
 .hs-sub {
   font-size: var(--text-md);
   line-height: 1.5;
-  /* stretch exactly as wide as the one-line headline above */
-  width: 0;
-  min-width: 100%;
+  width: max-content;
+  max-width: 34ch;
 }
 
 .hs-cta {
