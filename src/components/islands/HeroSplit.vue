@@ -104,11 +104,34 @@ let raf = 0;
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
 
-/* Desktop: soft ink-blend edge following the cursor. Touch: hard draggable divider. */
+/* Hex tile for the mechanical dissolve edge (pointy-top grid, small gaps between cells). */
+const HEX_TILE =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24.25" height="42"><g fill="black">` +
+      `<polygon points="12.1,-2.4 23.25,4.06 23.25,16.94 12.1,23.4 0.97,16.94 0.97,4.06"/>` +
+      `<polygon points="0,18.6 11.15,25.06 11.15,37.94 0,44.4 -11.15,37.94 -11.15,25.06"/>` +
+      `<polygon points="24.25,18.6 35.4,25.06 35.4,37.94 24.25,44.4 13.1,37.94 13.1,25.06"/>` +
+      `</g></svg>`
+  );
+
+/* Desktop: hex-dissolve edge following the cursor. Touch: hard draggable divider. */
 const topLayerStyle = computed(() => {
   if (hoverMode.value) {
-    const g = `linear-gradient(to right, #000 ${pos.value - 7}%, transparent ${pos.value + 7}%)`;
-    return { WebkitMaskImage: g, maskImage: g, pointerEvents: 'none' as const };
+    const p = pos.value;
+    /* Order matters: composited bottom-up as (band, then hex∩band, then solid ∪ that). */
+    const masks = `linear-gradient(to right, #000 ${p - 7.5}%, transparent ${p - 6}%), url("${HEX_TILE}"), linear-gradient(to right, #000 ${p - 8}%, transparent ${p + 6}%)`;
+    return {
+      maskImage: masks,
+      maskRepeat: 'no-repeat, repeat, no-repeat',
+      maskSize: '100% 100%, 24.25px 42px, 100% 100%',
+      maskComposite: 'add, intersect, add',
+      WebkitMaskImage: masks,
+      WebkitMaskRepeat: 'no-repeat, repeat, no-repeat',
+      WebkitMaskSize: '100% 100%, 24.25px 42px, 100% 100%',
+      WebkitMaskComposite: 'source-over, source-in, source-over',
+      pointerEvents: 'none' as const,
+    };
   }
   return { clipPath: clip.value };
 });
