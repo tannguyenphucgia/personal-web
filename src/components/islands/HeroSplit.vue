@@ -105,12 +105,21 @@ let raf = 0;
 let mouseY = 0.5; // 0..1 of stage height
 let rowPos: number[] = []; // per-row boundary, % of width
 let spreadEma = 0; // smoothed wake width so the dissolve fades out instead of popping
+let lastMask = ''; // only touch style.maskImage when the snapped geometry changed
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
 
-/* Desktop: the zigzag clip is driven imperatively from the rAF loop. Touch: hard divider. */
+/* Desktop: SVG data-URL hex mask (clip-path doubles as Safari fallback), set from rAF. */
 const topLayerStyle = computed(() => {
-  if (hoverMode.value) return { pointerEvents: 'none' as const };
+  if (hoverMode.value) {
+    return {
+      maskRepeat: 'no-repeat',
+      maskSize: '100% 100%',
+      WebkitMaskRepeat: 'no-repeat',
+      WebkitMaskSize: '100% 100%',
+      pointerEvents: 'none' as const,
+    };
+  }
   return { clipPath: clip.value };
 });
 
@@ -118,18 +127,7 @@ const topLayerStyle = computed(() => {
 const CELL_W = 24.25;
 const BAND_H = 42;
 
-/* Hex tile for the in-motion dissolve band (same grid as the wall trace). */
-const HEX_TILE =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="24.25" height="42"><g fill="black">` +
-      `<polygon points="12.1,-2.4 23.25,4.06 23.25,16.94 12.1,23.4 0.97,16.94 0.97,4.06"/>` +
-      `<polygon points="0,18.6 11.15,25.06 11.15,37.94 0,44.4 -11.15,37.94 -11.15,25.06"/>` +
-      `<polygon points="24.25,18.6 35.4,25.06 35.4,37.94 24.25,44.4 13.1,37.94 13.1,25.06"/>` +
-      `</g></svg>`
-  );
-
-function applyZigzag() {
+function applyEdge() {
   const el = topEl.value;
   const st = stage.value;
   if (!el || !st) return;
@@ -138,54 +136,63 @@ function applyZigzag() {
   const bands = Math.ceil(h / BAND_H) + 1;
   if (rowPos.length !== bands) rowPos = new Array(bands).fill(pos.value);
   const target = posTarget.value;
-  let lo = Math.min(100, target);
-  let hi = Math.max(0, target);
+  let spread = 0;
   for (let j = 0; j < bands; j++) {
     const rowY = (j * BAND_H) / h;
     const dist = Math.abs(rowY - mouseY);
     const rate = 0.26 * Math.max(0, 1 - dist * 3.2) + 0.035;
     rowPos[j] += (target - rowPos[j]) * rate;
-    if (rowPos[j] < lo) lo = rowPos[j];
-    if (rowPos[j] > hi) hi = rowPos[j];
+    const lead = Math.abs(target - rowPos[j]);
+    if (lead > spread) spread = lead;
   }
-  /* Trace true honeycomb cell walls: diag out, wall down, diag in, wall down (1-2-1-2). */
+  spreadEma = Math.max(spread, spreadEma * 0.93);
+  if (spreadEma < 0.15) spreadEma = 0;
+  const emaPx = (spreadEma / 100) * w;
+
+  /* Solid wall: trace honeycomb cell walls (diag out, wall down, diag in, wall down). */
   const hw = CELL_W / 2;
-  const pts: string[] = ['0 0'];
+  const xs: number[] = [];
+  let d = 'M0 0';
+  let clipPts = '0 0';
   for (let j = 0; j < bands; j++) {
     const y = j * BAND_H;
     const x = Math.round(((rowPos[j] / 100) * w) / CELL_W) * CELL_W;
-    pts.push(`${x}px ${y}px`);
-    pts.push(`${(x + hw).toFixed(1)}px ${y + 7}px`);
-    pts.push(`${(x + hw).toFixed(1)}px ${y + 21}px`);
-    pts.push(`${x}px ${y + 28}px`);
-    pts.push(`${x}px ${y + BAND_H}px`);
+    xs.push(x);
+    d += ` L${x} ${y} L${x + hw} ${y + 7} L${x + hw} ${y + 21} L${x} ${y + 28} L${x} ${y + BAND_H}`;
+    const cx = x + Math.ceil(emaPx / CELL_W) * CELL_W + CELL_W; // clip fallback covers dissolve zone
+    clipPts += `,${cx}px ${y}px,${cx}px ${y + BAND_H}px`;
   }
-  pts.push('0 100%');
-  el.style.clipPath = `polygon(${pts.join(',')})`;
+  d += ` L0 ${h} Z`;
+  el.style.clipPath = `polygon(${clipPts},0 100%)`;
 
-  /* While the edge moves, dissolve it into whole hex cells; ease back to the crisp wall.
-     spreadEma rises instantly with the wake but decays slowly, so the band narrows into
-     the sharp shape instead of jumping. Alpha steps are quantized per cell column. */
-  const spread = hi - lo;
-  spreadEma = Math.max(spread, spreadEma * 0.93);
-  if (spreadEma > 0.3) {
-    const cell = CELL_W;
-    const fromPx = Math.floor((((lo - 1) / 100) * w) / cell) * cell;
-    const toPx = Math.ceil((((lo + Math.max(spreadEma, spread) + 1.5) / 100) * w) / cell) * cell;
-    const n = Math.max(1, Math.round((toPx - fromPx) / cell));
-    let band = `linear-gradient(to right, #000 0px, #000 ${fromPx}px`;
-    for (let k = 0; k < n; k++) {
-      const a = (1 - (k + 1) / (n + 1)).toFixed(3);
-      band += `, rgba(0,0,0,${a}) ${fromPx + k * cell}px ${fromPx + (k + 1) * cell}px`;
+  /* Dissolve: whole hex cells on the true lattice ahead of each row's wall, fading out.
+     Everything is snapped to the cell grid, so the mask string only changes when cells
+     actually pop; we re-rasterize the data URL only then. */
+  let cells = '';
+  if (emaPx > 2) {
+    const fade = Math.min(1, spreadEma / 1.2);
+    for (let j = 0; j < bands; j++) {
+      const y = j * BAND_H;
+      const x = xs[j];
+      const lead = Math.max(0, ((Math.abs(target - rowPos[j]) / 100) * w) * 0.9 + emaPx * 0.35);
+      const n = Math.min(9, Math.round(lead / CELL_W));
+      for (let i = 0; i < n; i++) {
+        const a = Math.round((1 - (i + 0.6) / (n + 1)) * fade * 10) / 10;
+        if (a < 0.05) continue;
+        cells += `<use href="#c" x="${x + CELL_W * (i + 1)}" y="${y + 14}" opacity="${a}"/>`;
+        cells += `<use href="#c" x="${(x + hw + CELL_W * (i + 1)).toFixed(1)}" y="${y + 35}" opacity="${a}"/>`;
+      }
     }
-    band += `, transparent ${toPx}px)`;
-    const masks = `linear-gradient(to right, #000 ${fromPx}px, transparent ${fromPx}px), url("${HEX_TILE}"), ${band}`;
-    el.style.maskImage = masks;
-    el.style.webkitMaskImage = masks;
-  } else {
-    spreadEma = 0;
-    el.style.maskImage = '';
-    el.style.webkitMaskImage = '';
+  }
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+    `<defs><polygon id="c" points="0,-12.9 11.15,-6.44 11.15,6.44 0,12.9 -11.15,6.44 -11.15,-6.44"/></defs>` +
+    `<g fill="#fff"><path d="${d}"/>${cells}</g></svg>`;
+  if (svg !== lastMask) {
+    lastMask = svg;
+    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    el.style.maskImage = url;
+    (el.style as CSSStyleDeclaration & Record<string, string>).webkitMaskImage = url;
   }
 }
 
@@ -257,17 +264,8 @@ onMounted(() => {
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   hoverMode.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (hoverMode.value && !reduceMotion) {
-    const t = topEl.value as HTMLElement & { style: CSSStyleDeclaration & Record<string, string> };
-    if (t) {
-      t.style.maskRepeat = 'no-repeat, repeat, no-repeat';
-      t.style.maskSize = '100% 100%, 24.25px 42px, 100% 100%';
-      t.style.maskComposite = 'add, intersect, add';
-      t.style.webkitMaskRepeat = 'no-repeat, repeat, no-repeat';
-      t.style.webkitMaskSize = '100% 100%, 24.25px 42px, 100% 100%';
-      t.style.webkitMaskComposite = 'source-over, source-in, source-over';
-    }
     const tick = () => {
-      applyZigzag();
+      applyEdge();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

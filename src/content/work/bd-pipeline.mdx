@@ -1,30 +1,126 @@
 ---
 title: BD Pipeline Management System
-description: A structured Power BI view for reviewing and prioritizing business-development pursuits.
+description: "From a 48-slide monthly deck to a self-updating corporate pipeline view: how the business development reporting grew, one generation at a time, into something people in multiple countries look at every day."
 category: Data & Reporting
-year: 2026
-status: Completed
+year: 2025
+yearLabel: "2025-2026"
+status: Live
 coverImage:
   src: ../../assets/covers/cover-bd-pipeline.jpg
-  alt: Cover card for the BD Pipeline Management System case study, showing weighted revenue, phases and follow-up status.
+  alt: The corporate opportunity dashboard connected to the company data platform, showing the full pipeline at scale.
 featured: false
 order: 2
 tags: [business development, pipeline, reporting]
 technologies: [Power BI]
+kicker: A Digital Transition case study
+heroTitle: The BD Pipeline Story
+chips: [Power BI, Excel master templates, Hot Score, Multi-country, Connected to the corporate data platform]
 ---
 
-## Context
+import { Image } from 'astro:assets';
+import imgOld from '../../assets/work/bd-pipeline/old-way.png';
+import imgOverview from '../../assets/work/bd-pipeline/performance-overview.png';
+import imgMonthly from '../../assets/work/bd-pipeline/monthly-report.png';
+import imgRadar from '../../assets/work/bd-pipeline/hot-items-radar.png';
+import imgMom from '../../assets/work/bd-pipeline/mom-movement.png';
+import imgAsk from '../../assets/work/bd-pipeline/the-ask.png';
+import imgExec from '../../assets/work/bd-pipeline/executive-dashboard.png';
+import imgCorp from '../../assets/work/bd-pipeline/corporate-pipeline.png';
 
-In 2026, I designed a Business Development Pipeline Management System to make pursuits easier to review and prioritize. A pipeline is not especially useful if it only says what might happen. Management also needs to see what matters, what is urgent, and what needs a follow-up.
+<p class="cs-blurnote">Showcase note: the actual data is confidential, so client names, project names and people are blurred in the screenshots.</p>
 
-## What I built
+<hr />
 
-I designed the source input structure and the Power BI reporting layer. The input structure gave pursuits a consistent foundation. The reporting layer then brought weighted revenue, phase, urgency, award date and follow-up status into the prioritization process.
+## The problem
 
-I kept those dimensions connected. Revenue potential matters, but so do the phase of the pursuit and its next action. The reporting lets management prioritize using the commercial and practical sides of the pipeline together.
+Business development lived in hand-built Excel sheets and one monthly PowerPoint deck. Every month, someone pasted numbers into slide tables: sales versus budget, pipeline lists, follow-up comments typed straight into table cells. The April 2025 deck alone had 48 slides. And the numbers went stale the day they were pasted, so nobody ever saw one shared, live view of the pipeline.
 
-## The result
+## The journey
 
-The result is a structured way for management to review and prioritize BD pursuits. They can compare weighted revenue while keeping award dates, urgency and follow-ups in view.
+What started as a local fix in Vietnam ended up feeding the whole company, in four steps.
 
-This was a useful reminder that a pipeline report should support a decision, not just display a large number at the top. Weighted revenue can start the conversation. It cannot make the follow-up call.
+<div class="cs-pipe">
+  <div class="cs-step"><b>Excel and slides</b><span>The old way: hand-pasted monthly tables in a 48-slide deck, stale the day they were presented.</span></div>
+  <div class="cs-step"><b>The Vietnam dashboard</b><span>Three structured Excel templates the team already understood, with a Power BI dashboard on top showing targets, movement and a Hot Score.</span></div>
+  <div class="cs-step"><b>Other countries join</b><span>A director in the Netherlands saw it and asked for his group too, and it grew into an executive dashboard covering multiple countries.</span></div>
+  <div class="cs-step"><b>Straight from the source</b><span>The dashboard now connects to the corporate data platform (OneLake), where CRM data lands automatically, so it updates itself with no monthly manual input at all.</span></div>
+</div>
+
+## Why not the CRM from day one
+
+The corporate CRM existed the whole time. People did not use it properly, because they never saw anything useful come back out of it: the raw Excel exports helped nobody. So the dashboard was built on top of the way the team already worked, showing them their own pipeline live. Once people saw that output, they wanted more of it, and connecting the CRM data behind it became easy. The behaviour followed the value, not the other way round.
+
+## The views
+
+Every view answers one question a person actually asks.
+
+| View | Question it answers |
+| --- | --- |
+| Performance Overview | Are we hitting our targets for the year? |
+| Monthly Performance Report | How did this month perform against budget? |
+| Month-over-Month Movement | What changed since last month? |
+| Hot Items Radar | Where should I look first? |
+| Executive overview (multi-country) | How is the pipeline doing across all countries? |
+
+<figure>
+  <Image src={imgOld} alt="A slide from the old monthly deck" widths={[800, 1600]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The old way.</strong> A real slide from the monthly deck: a hand-pasted table with numbers and comments typed into cells.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgOverview} alt="Performance Overview page" widths={[800, 1825]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>Performance Overview.</strong> Targets versus actuals for the year, including the KPI that hit 140.3%.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgMonthly} alt="Monthly Performance Report page" widths={[800, 1825]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>Monthly Performance Report.</strong> The month against its budget, with every win on the record.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgRadar} alt="Hot Items Radar page" widths={[800, 1828]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>Hot Items Radar.</strong> The Hot Score turns weighted revenue, win chance and expected award date into one number, so the team knows where to look first.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgMom} alt="Month-over-Month Movement page" widths={[800, 1828]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>Month-over-Month Movement.</strong> What changed since last month, instead of a fresh snapshot each time.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgAsk} alt="Email from a Netherlands director" widths={[800, 976]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The ask from abroad.</strong> The email from a Netherlands director asking to start working on the dashboard for his group.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgExec} alt="Executive multi-country dashboard" widths={[800, 1825]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The executive dashboard.</strong> The multi-country view that grew out of that ask: 431 pipeline items and about 25 million euro of active pipeline across the countries on board.</figcaption>
+</figure>
+
+<figure>
+  <Image src={imgCorp} alt="Corporate opportunity dashboard" widths={[800, 1822]} sizes="(min-width: 64rem) 928px, 100vw" />
+  <figcaption><strong>The corporate pipeline.</strong> The dashboard connected to the corporate data platform at full scale: 5,914 open opportunities, 3.16 billion euro expected value, 836 million euro weighted.</figcaption>
+</figure>
+
+## What makes it work
+
+<div class="cs-cols">
+  <div class="cs-card"><h4>Adoption before automation</h4><p>People started using the dashboard because it showed them something useful, not because they were told to. Automation came after, and that order is why it worked.</p></div>
+  <div class="cs-card"><h4>One score for where to look first</h4><p>The Hot Score combines weighted revenue, win chance and expected award date. Instead of a flat list of hundreds of items, there is one ranked answer.</p></div>
+  <div class="cs-card"><h4>Movement, not snapshots</h4><p>Month-over-Month Movement shows what changed since last month, so the conversation is about differences, not re-reading the same tables.</p></div>
+  <div class="cs-card"><h4>Templates that match the team</h4><p>The three Excel masters matched how the team already worked, so nobody had to change habits to feed the dashboard.</p></div>
+  <div class="cs-card"><h4>The bridge to the source</h4><p>The reporting now reads straight from the corporate data platform where CRM data lands automatically. People keep working in CRM as normal; the dashboard keeps itself current.</p></div>
+</div>
+
+## Who uses it
+
+| Role | Typical use |
+| --- | --- |
+| BD team | Keeping the pipeline current and working the hot items first |
+| Country management | Checking targets versus actuals and monthly movement |
+| Global market leads | Comparing pipelines across countries in one executive view |
+| Headquarters | Reading the corporate-scale pipeline without asking anyone for a deck |
+
+## Role
+
+Designed and built every generation solo, from the three Excel master templates through the Power BI dashboards to the corporate data connection, working directly with the BD team, country management and the teams abroad.
