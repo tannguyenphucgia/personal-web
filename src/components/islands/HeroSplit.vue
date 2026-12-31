@@ -9,15 +9,22 @@
       class="hs-stage"
       ref="stage"
       :class="{ 'is-dragging': dragging }"
+      :style="{ '--px': par.x + 'px', '--py': par.y + 'px' }"
       @pointermove="onParallax"
       @pointerleave="resetParallax"
     >
       <!-- Personal world (base layer, revealed on the right) -->
       <div class="hs-layer">
         <div class="hs-scene">
-          <div class="hs-par" :style="parStyle">
+          <div class="hs-depth" style="--d: 0.3">
+            <img src="/images/hero/hero-personal-wall.webp" alt="" draggable="false" />
+          </div>
+          <div class="hs-depth" style="--d: 0.65">
+            <img src="/images/hero/hero-personal-chair.webp" alt="" draggable="false" />
+          </div>
+          <div class="hs-depth" style="--d: 1">
             <div class="hs-breathe">
-              <img src="/images/hero/hero-personal.webp" alt="" draggable="false" />
+              <img src="/images/hero/hero-personal-char.webp" alt="" draggable="false" />
               <span
                 v-for="n in 3"
                 :key="'pp' + n"
@@ -41,9 +48,15 @@
       <!-- Corporate world (top layer, revealed on the left) -->
       <div class="hs-layer hs-layer-top" :style="{ clipPath: clip }">
         <div class="hs-scene">
-          <div class="hs-par" :style="parStyle">
+          <div class="hs-depth" style="--d: 0.3">
+            <img src="/images/hero/hero-corporate-wall.webp" alt="" draggable="false" />
+          </div>
+          <div class="hs-depth" style="--d: 0.65">
+            <img src="/images/hero/hero-corporate-chair.webp" alt="" draggable="false" />
+          </div>
+          <div class="hs-depth" style="--d: 1">
             <div class="hs-breathe">
-              <img src="/images/hero/hero-corporate.webp" alt="" draggable="false" />
+              <img src="/images/hero/hero-corporate-char.webp" alt="" draggable="false" />
               <span class="hs-eye" style="left: 48.4%; top: 43.1%"></span>
               <span class="hs-eye" style="left: 52.9%; top: 43.1%"></span>
               <span
@@ -93,9 +106,6 @@ const par = ref({ x: 0, y: 0 });
 let reduceMotion = false;
 
 const clip = computed(() => `inset(0 calc(100% - ${pos.value}%) 0 0)`);
-const parStyle = computed(() => ({
-  transform: `translate3d(${par.value.x}px, ${par.value.y}px, 0)`,
-}));
 
 /* Deterministic pseudo-random smoke variation per stream. */
 function streamStyle(n: number, x: number, y: number) {
@@ -147,8 +157,8 @@ function onParallax(e: PointerEvent) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   par.value = {
-    x: ((e.clientX - r.left) / r.width - 0.5) * -10,
-    y: ((e.clientY - r.top) / r.height - 0.5) * -6,
+    x: ((e.clientX - r.left) / r.width - 0.5) * -14,
+    y: ((e.clientY - r.top) / r.height - 0.5) * -9,
   };
 }
 
@@ -202,11 +212,21 @@ onBeforeUnmount(() => resetParallax());
   aspect-ratio: 16 / 9;
 }
 
-.hs-par {
+.hs-depth {
   position: absolute;
   inset: 0;
+  transform: translate3d(calc(var(--px, 0px) * var(--d, 1)), calc(var(--py, 0px) * var(--d, 1)), 0);
   transition: transform 600ms var(--ease-out);
   will-change: transform;
+}
+
+.hs-depth > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
 }
 
 .hs-breathe {

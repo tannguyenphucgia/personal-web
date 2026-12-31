@@ -16,8 +16,12 @@ const latestPlay = (await getCollection('play'))
 ---
 
 <BaseLayout title={site.name}>
-  <link slot="head" rel="preload" href="/images/hero/hero-corporate.webp" as="image" />
-  <link slot="head" rel="preload" href="/images/hero/hero-personal.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-corporate-wall.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-corporate-chair.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-corporate-char.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-personal-wall.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-personal-chair.webp" as="image" />
+  <link slot="head" rel="preload" href="/images/hero/hero-personal-char.webp" as="image" />
   <HeroSplit client:load />
 
   <section class="hero-copy-mobile" aria-hidden="false">
