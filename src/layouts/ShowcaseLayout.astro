@@ -9,14 +9,20 @@ interface Props {
   heroTitle?: string;
   chips?: string[];
   coverImage: { src: ImageMetadata; alt: string };
+  backHref?: string;
+  backLabel?: string;
 }
 
-const { title, description, kicker, heroTitle, chips = [], coverImage } = Astro.props;
+const { title, description, kicker, heroTitle, chips = [],
+  coverImage,
+  backHref = '/work',
+  backLabel = 'All work',
+} = Astro.props;
 ---
 
 <BaseLayout title={title} description={description} ogImage={coverImage.src} ogType="article">
   <article class="showcase">
-    <a class="link-arrow back-link label" href="/work">All work</a>
+    <a class="link-arrow back-link label" href={backHref}>{backLabel}</a>
 
     <p class="sc-kicker">{kicker}</p>
     <h1 class="sc-title">{heroTitle ?? title}</h1>

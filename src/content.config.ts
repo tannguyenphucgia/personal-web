@@ -42,6 +42,11 @@ const play = defineCollection({
       status: status.optional(),
       coverImage: z.object({ src: image(), alt: z.string() }),
       embed: z.string().optional(),
+      // Showcase format (same as work): presence of `kicker` switches the
+      // detail page to ShowcaseLayout.
+      kicker: z.string().optional(),
+      heroTitle: z.string().optional(),
+      chips: z.array(z.string()).optional(),
       tags: z.array(z.string()).default([]),
       placeholder: z.boolean().default(false),
       draft: z.boolean().default(false),
