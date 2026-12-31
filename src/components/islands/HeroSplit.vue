@@ -117,6 +117,17 @@ const topLayerStyle = computed(() => {
 const CELL_W = 24.25;
 const BAND_H = 42;
 
+/* Hex tile for the in-motion dissolve band (same grid as the wall trace). */
+const HEX_TILE =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24.25" height="42"><g fill="black">` +
+      `<polygon points="12.1,-2.4 23.25,4.06 23.25,16.94 12.1,23.4 0.97,16.94 0.97,4.06"/>` +
+      `<polygon points="0,18.6 11.15,25.06 11.15,37.94 0,44.4 -11.15,37.94 -11.15,25.06"/>` +
+      `<polygon points="24.25,18.6 35.4,25.06 35.4,37.94 24.25,44.4 13.1,37.94 13.1,25.06"/>` +
+      `</g></svg>`
+  );
+
 function applyZigzag() {
   const el = topEl.value;
   const st = stage.value;
@@ -126,11 +137,15 @@ function applyZigzag() {
   const bands = Math.ceil(h / BAND_H) + 1;
   if (rowPos.length !== bands) rowPos = new Array(bands).fill(pos.value);
   const target = posTarget.value;
+  let lo = Math.min(100, target);
+  let hi = Math.max(0, target);
   for (let j = 0; j < bands; j++) {
     const rowY = (j * BAND_H) / h;
     const dist = Math.abs(rowY - mouseY);
     const rate = 0.26 * Math.max(0, 1 - dist * 3.2) + 0.035;
     rowPos[j] += (target - rowPos[j]) * rate;
+    if (rowPos[j] < lo) lo = rowPos[j];
+    if (rowPos[j] > hi) hi = rowPos[j];
   }
   /* Trace true honeycomb cell walls: diag out, wall down, diag in, wall down (1-2-1-2). */
   const hw = CELL_W / 2;
@@ -146,6 +161,19 @@ function applyZigzag() {
   }
   pts.push('0 100%');
   el.style.clipPath = `polygon(${pts.join(',')})`;
+
+  /* While the edge is moving, dissolve it into fading hex cells; crisp wall once settled. */
+  const spread = hi - lo;
+  if (spread > 1.2) {
+    const from = Math.max(0, lo - 2);
+    const to = Math.min(100, hi + 2);
+    const masks = `linear-gradient(to right, #000 ${from - 1}%, transparent ${from}%), url("${HEX_TILE}"), linear-gradient(to right, #000 ${from}%, transparent ${to}%)`;
+    el.style.maskImage = masks;
+    el.style.webkitMaskImage = masks;
+  } else {
+    el.style.maskImage = '';
+    el.style.webkitMaskImage = '';
+  }
 }
 
 /* Deterministic pseudo-random smoke variation per stream. */
@@ -216,6 +244,15 @@ onMounted(() => {
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   hoverMode.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (hoverMode.value && !reduceMotion) {
+    const t = topEl.value as HTMLElement & { style: CSSStyleDeclaration & Record<string, string> };
+    if (t) {
+      t.style.maskRepeat = 'no-repeat, repeat, no-repeat';
+      t.style.maskSize = '100% 100%, 24.25px 42px, 100% 100%';
+      t.style.maskComposite = 'add, intersect, add';
+      t.style.webkitMaskRepeat = 'no-repeat, repeat, no-repeat';
+      t.style.webkitMaskSize = '100% 100%, 24.25px 42px, 100% 100%';
+      t.style.webkitMaskComposite = 'source-over, source-in, source-over';
+    }
     const tick = () => {
       applyZigzag();
       raf = requestAnimationFrame(tick);
