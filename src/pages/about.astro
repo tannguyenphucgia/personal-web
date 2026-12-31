@@ -1,136 +1,140 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { timeline } from '../data/timeline';
-
-const enjoy = [
-  'A messy spreadsheet becoming a tool other people can use without asking me how.',
-  'Reports that run themselves, so nobody argues over whose version of the numbers is right.',
-  'One source of truth for who is on which project, who is overbooked, and where the gaps are.',
-  'Deleting a manual reporting step. The quiet satisfaction of work nobody will ever have to do again.',
-];
 ---
 
 <BaseLayout
   title="About"
-  description="About Tan: business analytics and digital transformation at Haskoning in Ho Chi Minh City. The reporting and planning tools I build, what I enjoy, how I got here."
+  description="About Tan: business analytics and digital transformation at Haskoning in Ho Chi Minh City. The reporting and planning tools I build and how I got here."
 >
-  <section class="about-intro container">
-    <p class="label muted">About</p>
-    <h1 class="display about-title">Hi, I'm Tan.</h1>
-    <div class="grid">
-      <div class="col" style="--md: 8; --lg: 7">
-        <p class="lede">
-          I do business analytics and digital transformation at Haskoning in Ho Chi Minh City. In
-          practice that means I build the reporting and planning tools people actually use: Power BI
-          dashboards, a web-based resource planning system, SharePoint workflows that quietly do
-          work nobody wants to do by hand.
-        </p>
-        <p>
-          Most of my job is turning scattered spreadsheets into one source of truth. Before I got
-          to it, overbooking was discovered after it happened, and every copy-paste between files
-          was another chance for a human error. After: the same question gets the same answer
-          every time.
-        </p>
-        <p>
-          I like it when a tool runs itself. Dashboards that refresh while nobody is looking.
-          Building the thing is half the fun; making it boring to maintain is the other half.
-        </p>
-      </div>
-    </div>
-  </section>
+  <article class="essay container">
+    <h1 class="display essay-title">Hi, I'm Tan.</h1>
 
-  <section class="section container" aria-labelledby="enjoy-title" data-reveal>
-    <div class="grid">
-      <div class="col" style="--md: 4; --lg: 3">
-        <h2 id="enjoy-title" class="label muted">What I enjoy building</h2>
-      </div>
-      <ul class="col enjoy-list" style="--md: 8; --lg: 9">
-        {enjoy.map((item) => <li>{item}</li>)}
-      </ul>
-    </div>
-  </section>
+    <p class="essay-lede">
+      I build the reporting and planning tools an office runs on: Power BI dashboards, a
+      web-based resource planning system, SharePoint workflows that do the boring parts so people
+      don't have to. These days that happens at Haskoning in Ho Chi Minh City, and the raw
+      material never changes: scattered spreadsheets that have outgrown the person keeping them.
+    </p>
 
-  <section class="section container" aria-labelledby="skills-title" data-reveal>
-    <div class="grid">
-      <div class="col" style="--md: 4; --lg: 3">
-        <h2 id="skills-title" class="label muted">Skills &amp; certificates</h2>
-      </div>
-      <div class="col prose" style="--md: 8; --lg: 7">
-        <p>
-          Power BI (data modelling, DAX, Power Query), Excel, SharePoint workflows, KPI design and
-          data-process design.
-        </p>
-        <p>English: TOEIC 970/990.</p>
-        <p>
-          Certificates: Microsoft Business Analyst Professional Certificate; Statistics for Business
-          Analytics and Data Science.
-        </p>
-      </div>
-    </div>
-  </section>
+    <h2>The journey</h2>
+    <p>
+      I studied Business Administration at the University of Economics Ho Chi Minh City from 2020
+      to 2024. The degree is mostly about how companies sell, plan and account for things, which
+      turns out to be where the reporting lives too.
+    </p>
+    <p>
+      The first job pointed that way. Hoa Sen Group, July 2024 to April 2025, Management Trainee,
+      rotating through Business Development, Sales, and PR &amp; Communications. Along the way I
+      built a Power BI model of two years of sales across 415+ branches nationwide, for KPI
+      tracking and leadership review. It stayed in use after my rotation ended. That was the first
+      time I saw the difference between a good presentation, which dies in the meeting, and a
+      working tool, which keeps going without me.
+    </p>
+    <p>
+      That difference is what took me to Haskoning in May 2025, as a data analyst. I standardized
+      digital project reporting for large industrial projects, Coca-Cola and Heineken among them,
+      replacing hand-built monthly reports with structured Power BI workflows. Then the scope
+      widened beyond reports: I built a company-wide web-based Resource Planning System,
+      reengineered the timesheet collection behind it into a SharePoint workflow, and designed a
+      Contractor Intelligence System covering 200+ vendors. Each one started the same way, a
+      spreadsheet habit that had outgrown its spreadsheet.
+    </p>
+    <p>
+      In September 2026 the role became Business Analytics &amp; Digital Transformation. Same
+      company, wider remit: I own resource planning and workforce analytics, build project and
+      commercial finance analytics and management reporting, and keep automating the manual
+      reporting steps that are left. The systems I built as an analyst turned into the things I
+      now run and extend. Apparently the natural next step after building a tool is being
+      responsible for it.
+    </p>
 
-  <section class="section container timeline-section" aria-labelledby="timeline-title" data-reveal>
-    <div class="grid">
-      <div class="col" style="--md: 4; --lg: 3">
-        <h2 id="timeline-title" class="label muted">Timeline</h2>
-      </div>
-      <ol class="col timeline" style="--md: 8; --lg: 9">
-        {
-          timeline.map((item) => (
-            <li class="timeline-item">
-              <p class="meta timeline-period">{item.period}</p>
-              <div>
-                <h3 class="heading-lg">{item.title}</h3>
-                <p class="muted">{item.body}</p>
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
+    <h2>How I work</h2>
+    <p>
+      I build on how people already work. The planning grid pastes and undoes like Excel, the
+      pipeline templates matched the shapes the team already kept, and contractors fill in their
+      own forms. Nobody has to change habits to feed my tools, which is why they get fed. Adoption
+      comes before automation: first show people something useful, then take the manual part away.
+      Once they saw output they wanted more of it, and the connection to the data behind it became
+      easy.
+    </p>
+    <p>
+      Under all of it sits one source of truth. The same question gets the same answer every
+      time, whoever asks, so nobody argues over whose version of the numbers is right.
+    </p>
+    <p>
+      The other habit is removing myself from the loop. Reports that update on their own,
+      dashboards that refresh while nobody is looking, workflows where the numbers arrive without
+      a courier. Every manual step I delete is work nobody will ever have to do again, and I find
+      that quietly satisfying. The best compliment a tool of mine can earn is silence: people use
+      it without asking how.
+    </p>
+    <p>
+      The technology is rarely the hard part. Trust is. People who wrote the same report the same
+      way for decades have every reason to doubt a dashboard, and earning that takes longer than
+      building it. I would rather ship something honest about its limits than something impressive
+      that hides its assumptions.
+    </p>
+
+    <h2>Background and credentials</h2>
+    <ul class="creds">
+      <li>
+        <span class="muted">Education:</span> University of Economics Ho Chi Minh City (UEH),
+        Bachelor of Business Administration, 2020-2024
+      </li>
+      <li>
+        <span class="muted">Capabilities:</span> Power BI data modelling, DAX, Power Query; Excel;
+        SharePoint workflows; KPI design; data-process design
+      </li>
+      <li><span class="muted">English:</span> TOEIC 970/990</li>
+      <li>
+        <span class="muted">Certificates:</span> Microsoft Business Analyst Professional
+        Certificate; Statistics for Business Analytics and Data Science
+      </li>
+    </ul>
+  </article>
 </BaseLayout>
 
 <style>
-  .about-intro {
+  .essay {
+    max-width: 44rem;
+    margin-inline: auto;
     padding-top: clamp(3rem, 2rem + 4vw, 6rem);
-    display: grid;
-    gap: 1.5rem;
+    padding-bottom: clamp(4rem, 3rem + 6vw, 8rem);
   }
 
-  .enjoy-list,
-  .timeline {
+  .essay-title {
+    margin: 0 0 2rem;
+  }
+
+  .essay-lede {
+    margin: 0 0 1.15rem;
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+
+  .essay h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.45rem, 1.2rem + 1.2vw, 1.8rem);
+    line-height: 1.25;
+    margin: 3rem 0 0.75rem;
+  }
+
+  .essay p {
+    margin: 0 0 1.15rem;
+    line-height: 1.65;
+  }
+
+  .creds {
     list-style: none;
     padding: 0;
-    display: grid;
-    gap: 0;
-  }
-
-  .enjoy-list li {
-    font-size: var(--text-lg);
-    line-height: 1.45;
-    padding-block: 1.25rem;
+    margin: 0;
     border-top: 1px solid var(--color-line);
   }
 
-  .enjoy-list li:last-child {
+  .creds li {
+    padding-block: 0.7rem;
     border-bottom: 1px solid var(--color-line);
-  }
-
-  .timeline-item {
-    display: grid;
-    gap: 0.5rem 1.5rem;
-    padding-block: 1.5rem;
-    border-top: 1px solid var(--color-line);
-  }
-
-  .timeline-item:last-child {
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  @media (min-width: 48rem) {
-    .timeline-item {
-      grid-template-columns: 10rem 1fr;
-    }
+    line-height: 1.5;
   }
 </style>
