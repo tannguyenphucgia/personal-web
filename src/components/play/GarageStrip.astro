@@ -20,7 +20,7 @@ const prints = [
     prints.map((p, i) => (
       <li class="print" style={`--tilt:${p.tilt}; --lift:${p.lift}; --i:${i}`}>
         <a href={p.href}>
-          <Image src={p.img} alt={p.alt} widths={[360, 720]} sizes="(min-width: 48rem) 232px, 70vw" />
+          <Image src={p.img} alt={p.alt} widths={[420, 840]} sizes="(min-width: 48rem) 336px, 72vw" />
           <span class="print-cap">
             <span class="print-year">{p.year}</span>
             <span class="print-note">{p.note}</span>
@@ -33,20 +33,47 @@ const prints = [
 
 <style>
   .garage {
+    --overlap: 3.25rem;
     list-style: none;
     padding: 0;
     margin: 0;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: clamp(1.25rem, 0.5rem + 3vw, 3rem);
-    padding-block: 1.5rem 2.5rem;
+    flex-direction: column;
+    align-items: center;
+    padding-block: 2rem 3rem;
   }
 
   .print {
-    flex: 0 1 min(14.5rem, 70vw);
+    position: relative;
+    z-index: var(--i);
+    width: min(19rem, 72vw);
     transform: translateY(var(--lift)) rotate(var(--tilt));
-    transition: transform 400ms var(--ease-out);
+    transition:
+      transform 400ms var(--ease-out),
+      z-index 0s;
+  }
+
+  .print + .print {
+    margin-top: calc(var(--overlap) * -1.6);
+  }
+
+  @media (min-width: 48rem) {
+    .garage {
+      flex-direction: row;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .print {
+      width: calc((100% + 4 * var(--overlap)) / 5);
+      max-width: 21rem;
+      flex: 0 0 auto;
+    }
+
+    .print + .print {
+      margin-top: 0;
+      margin-left: calc(var(--overlap) * -1);
+    }
   }
 
   .print a {
@@ -109,7 +136,8 @@ const prints = [
   @media (hover: hover) {
     .print:hover,
     .print:focus-within {
-      transform: translateY(-0.4rem) rotate(0deg);
+      z-index: 10;
+      transform: translateY(-0.9rem) rotate(0deg) scale(1.04);
     }
   }
 
