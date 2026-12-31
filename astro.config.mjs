@@ -9,4 +9,7 @@ export default defineConfig({
   site: 'https://tan.vnjcc.com',
   output: 'static',
   integrations: [vue(), mdx(), sitemap()],
+  redirects: {
+    '/play/apac-hackathon-2026': '/work/apac-hackathon-2026',
+  },
 });

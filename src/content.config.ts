@@ -36,7 +36,7 @@ const play = defineCollection({
     z.object({
       title: z.string(),
       description: z.string(),
-      section: z.enum(['digital-experiments', 'beyond-the-screen']),
+      section: z.enum(['mess-around', 'the-garage']),
       kind: z.enum(['entry', 'article']),
       date: z.coerce.date(),
       status: status.optional(),

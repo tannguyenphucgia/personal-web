@@ -7,20 +7,20 @@ const entries = (await getCollection('play'))
   .filter((entry) => !entry.data.draft)
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
-const experiments = entries.filter((e) => e.data.section === 'digital-experiments');
-const beyond = entries.filter((e) => e.data.section === 'beyond-the-screen');
+const experiments = entries.filter((e) => e.data.section === 'mess-around');
+const beyond = entries.filter((e) => e.data.section === 'the-garage');
 
 const sections = [
   {
-    id: 'digital-experiments',
-    label: 'Digital experiments',
-    intro: 'Building things for the web, like the 3D hero at the top of this site.',
+    id: 'mess-around',
+    label: 'Mess around',
+    intro: 'Ventures that started as casual conversations and escalated into actual businesses.',
     items: experiments,
   },
   {
-    id: 'beyond-the-screen',
-    label: 'Beyond the screen',
-    intro: 'Classic cars, and short notes about them.',
+    id: 'the-garage',
+    label: 'The garage',
+    intro: 'Classic cars, old bikes, and short notes about them.',
     items: beyond,
   },
 ];
@@ -29,7 +29,7 @@ const sections = [
 <BaseLayout title="Play" description="Small experiments, unfinished ideas and things I build simply because they seem interesting.">
   <section class="archive-head container">
     <p class="label muted">Play</p>
-    <h1 class="display archive-title">A questionable portfolio of interests.</h1>
+    <h1 class="display archive-title">Beyond the screen.</h1>
     <p class="lede archive-lede">
       Entrepreneurial experiments, vintage machinery and things that escalated from casual
       conversations.
@@ -48,10 +48,10 @@ const sections = [
         {section.items.length === 0 ? (
           <p class="muted">Nothing here yet.</p>
         ) : (
-          <ul class={section.id === 'digital-experiments' ? 'work-grid' : 'play-grid'}>
+          <ul class="work-grid">
             {section.items.map((entry, index) => (
               <li class="play-cell">
-                <PlayEntryCard entry={entry} index={section.id === 'digital-experiments' ? index : undefined} />
+                <PlayEntryCard entry={entry} index={index} />
               </li>
             ))}
           </ul>
@@ -70,14 +70,6 @@ const sections = [
 
   .archive-title {
     max-width: none;
-  }
-
-  @media (min-width: 48rem) {
-    /* One line, same structure as the Work page; sized to fit the container. */
-    .archive-title {
-      white-space: nowrap;
-      font-size: clamp(2.2rem, 4.4vw, 5.25rem);
-    }
   }
 
   .archive-lede {
