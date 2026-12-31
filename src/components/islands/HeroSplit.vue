@@ -161,12 +161,20 @@ function applyEdge(now: number) {
     if (av > maxVel) maxVel = av;
   }
 
-  /* Dissolve zone width (in cells) follows displacement + velocity, damped both ways:
-     blooms with motion, contracts progressively as the springs slow, rests at ~1 cell. */
+  /* Dissolve zone width (cells): follows displacement + velocity, damped both ways —
+     blooms with motion, contracts with deceleration, and resolves to EXACTLY zero at
+     rest (convergence threshold, sub-pixel so never a visible snap). */
   const leadCells = ((maxLead / 100) * w) / CELL_W;
   const velCells = ((maxVel / 100) * w) / CELL_W;
-  const zoneTarget = Math.min(10, 1 + leadCells * 0.85 + velCells * 0.1);
+  const zoneTarget = Math.min(10, leadCells * 0.85 + velCells * 0.1);
   zoneEma += (zoneTarget - zoneEma) * Math.min(1, 5 * dt);
+  if (maxLead < 0.03 && maxVel < 0.1) {
+    for (let j = 0; j < bands; j++) {
+      rowPos[j] = target;
+      rowVel[j] = 0;
+    }
+    if (zoneEma < 0.1) zoneEma = 0;
+  }
   const effZonePx = zoneEma * CELL_W;
 
   const hw = CELL_W / 2;
@@ -189,8 +197,11 @@ function applyEdge(now: number) {
      alpha ladder runs 1 -> 0 across the zone with parabolic per-cell jitter. */
   const rectW = Math.max(0, minX - CELL_W * 2);
   let cells = '';
-  for (let j = 0; j < bands; j++) {
-    const y = j * BAND_H;
+  for (let jj = -1; jj <= bands; jj++) {
+    /* jj runs one band past both container edges so partially visible hexes and their
+       staggered interlocks fully cover the top/bottom boundaries (mask clips overflow). */
+    const j = Math.min(bands - 1, Math.max(0, jj));
+    const y = jj * BAND_H;
     const x = xs[j];
     for (let rrow = 0; rrow < 2; rrow++) {
       const cy = y + (rrow ? 35 : 14);
@@ -202,10 +213,11 @@ function applyEdge(now: number) {
         if (cxp < -CELL_W) continue;
         let a = 1;
         if (cxp > x) {
+          if (effZonePx < 1) continue; // settled: no gradient cells, clean hex wall
           const t = (cxp - x) / effZonePx;
           if (t > 1.05) continue;
           const base = Math.max(0, 1 - t);
-          const rowIdx = j * 2 + rrow;
+          const rowIdx = (jj + 2) * 2 + rrow;
           const jit = Math.abs(Math.sin(k * 127.1 + rowIdx * 311.7) * 43758.5453) % 1;
           const jitAmp = 0.3 * Math.min(1, 4 * base * (1 - base));
           a = Math.round(Math.max(0, Math.min(1, base + (jit - 0.5) * jitAmp)) / 0.06) * 0.06;
