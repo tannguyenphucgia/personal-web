@@ -165,26 +165,31 @@ function applyEdge() {
   d += ` L0 ${h} Z`;
   el.style.clipPath = `polygon(${clipPts},0 100%)`;
 
-  /* Dissolve: a constant-width zone (~10 cells) of gapless hex cells ahead of each
-     row's wall. Alpha falls off across the zone with a deterministic per-cell jitter
-     (stable in the absolute lattice), scaled by the motion envelope — so one world
-     disintegrates into fragments while the other emerges, then melts away at rest.
-     Alphas quantize to 0.08 steps so cells fade in visible steps, not pops. */
+  /* Dissolve zone: alpha always runs ~1 at the wall -> 0 at the far side, so the blend
+     into solid teal is seamless. The motion envelope scales the ZONE WIDTH, never the
+     near-wall opacity. Jitter is parabolic (zero at both ends) so randomness varies the
+     middle without overriding the progression. Staggered rows start at the interlock
+     cell (x+hw) or the wall teeth leave uncovered holes. */
   const ZONE = 10;
   const env = Math.min(1, spreadEma / 2.5);
+  const effZonePx = Math.max(1.5, ZONE * env) * CELL_W;
   let cells = '';
   if (emaPx > 2) {
     for (let j = 0; j < bands; j++) {
       const y = j * BAND_H;
       const x = xs[j];
-      for (let i = 0; i < ZONE; i++) {
+      for (let i = 0; i <= ZONE; i++) {
         for (let rrow = 0; rrow < 2; rrow++) {
-          const cxp = x + CELL_W * (i + 1) + (rrow ? hw : 0);
+          const cxp = rrow ? x + hw + CELL_W * i : x + CELL_W * (i + 1);
           const cyp = y + (rrow ? 35 : 14);
+          const t = (cxp - x) / effZonePx;
+          if (t > 1.05) continue;
+          const base = Math.max(0, 1 - t);
           const col = Math.round(cxp / CELL_W);
           const rowIdx = j * 2 + rrow;
           const jit = Math.abs(Math.sin(col * 127.1 + rowIdx * 311.7) * 43758.5453) % 1;
-          let a = env * (1 - (i + 1) / (ZONE + 1) + (jit - 0.5) * 0.38);
+          const jitAmp = 0.3 * Math.min(1, 4 * base * (1 - base));
+          let a = base + (jit - 0.5) * jitAmp;
           a = Math.round(Math.max(0, Math.min(1, a)) / 0.08) * 0.08;
           if (a < 0.08) continue;
           cells += `<use href="#c" x="${cxp.toFixed(1)}" y="${cyp}" opacity="${a.toFixed(2)}"/>`;
