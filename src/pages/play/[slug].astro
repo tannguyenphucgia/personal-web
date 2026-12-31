@@ -26,9 +26,8 @@ const {
   placeholder,
   embed,
   kicker,
-  heroTitle,
-  chips,
-} = entry.data;
+    heroTitle,
+  } = entry.data;
 
 const sectionLabel = section === 'digital-experiments' ? 'Digital experiments' : 'Beyond the screen';
 const sectionHref = `/play#${section}`;
@@ -52,7 +51,6 @@ const related = all
       description={description}
       kicker={kicker}
       heroTitle={heroTitle}
-      chips={chips}
       coverImage={coverImage}
       backHref="/play"
       backLabel="All play"

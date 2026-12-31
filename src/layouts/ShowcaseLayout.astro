@@ -7,13 +7,12 @@ interface Props {
   description: string;
   kicker: string;
   heroTitle?: string;
-  chips?: string[];
   coverImage: { src: ImageMetadata; alt: string };
   backHref?: string;
   backLabel?: string;
 }
 
-const { title, description, kicker, heroTitle, chips = [],
+const { title, description, kicker, heroTitle,
   coverImage,
   backHref = '/work',
   backLabel = 'All work',
@@ -27,16 +26,6 @@ const { title, description, kicker, heroTitle, chips = [],
     <p class="sc-kicker">{kicker}</p>
     <h1 class="sc-title">{heroTitle ?? title}</h1>
     <p class="sc-lede">{description}</p>
-
-    {
-      chips.length > 0 && (
-        <div class="sc-chips">
-          {chips.map((chip, i) => (
-            <span class={i === 0 ? 'sc-chip sc-chip-alt' : 'sc-chip'}>{chip}</span>
-          ))}
-        </div>
-      )
-    }
 
     <div class="prose showcase-prose">
       <slot />
@@ -78,26 +67,6 @@ const { title, description, kicker, heroTitle, chips = [],
   .sc-lede {
     font-size: 1.1875rem;
     color: var(--color-muted);
-  }
-
-  .sc-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin: 1.6rem 0 0.5rem;
-  }
-
-  .sc-chip {
-    border: 1.5px solid var(--color-navy);
-    border-radius: 999px;
-    padding: 0.3rem 0.85rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-
-  .sc-chip-alt {
-    background: var(--color-navy);
-    color: var(--color-on-navy);
   }
 </style>
 
