@@ -2,7 +2,6 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { timeline } from '../data/timeline';
 import { site } from '../data/site';
-import GarageStrip from '../components/play/GarageStrip.astro';
 
 const enjoy = [
   'Turning a messy spreadsheet into a tool that other people can actually use.',
@@ -79,22 +78,6 @@ const enjoy = [
     </div>
   </section>
 
-  <section class="section container" aria-labelledby="outside-title" data-reveal>
-    <div class="grid">
-      <div class="col" style="--md: 4; --lg: 3">
-        <h2 id="outside-title" class="label muted">Outside work</h2>
-      </div>
-      <div class="col outside-copy" style="--md: 8; --lg: 7">
-        <p class="lede">Cars. Old ones especially.</p>
-        <p>
-          I like cars, classics most of all, and old bikes close behind.
-          More of that lives on the <a class="link" href="/play#the-garage">Play</a> page.
-        </p>
-      </div>
-    </div>
-    <GarageStrip />
-  </section>
-
   <section class="section container contact" aria-labelledby="contact-title" data-reveal>
     <div class="grid">
       <div class="col" style="--md: 4; --lg: 3">
@@ -134,12 +117,6 @@ const enjoy = [
 
   .enjoy-list li:last-child {
     border-bottom: 1px solid var(--color-line);
-  }
-
-  .outside-copy {
-    display: grid;
-    gap: 1.5rem;
-    justify-items: start;
   }
 
   .timeline-item {
